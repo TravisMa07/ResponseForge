@@ -47,3 +47,7 @@ The first authorized pull on `af43de4` exposed an engine representation differen
 ## Installed file reads after the first isolated trial
 
 The first fixture exited during setup. The pinned image contains group-writable vendor directories, including `node/bin`. The host-side source reader rejects these directories. For installed artifacts only, the image reader must establish that the canonical file is beneath `/usr/share/wazuh-dashboard/` on the container's read-only root mount. Reject missing or ambiguous root records, writable roots, covering child mounts, symlink aliases and inputs outside that subtree. Bound the read and require the frozen per-file digest. Continue using private-directory and mode checks for staged inputs and host sources. The failed run's generic setup result leaves the first failing assertion unknown. A subsequent image trial must supply fresh native evidence.
+
+### Independent corrected-client diagnostic
+
+A fresh `--corrected-only` trial runs all twelve corrected-client cases against the installed module. Its session and report must identify this scope. The child uses the same verified Node and dependency guard. Setup failures may emit bounded error categories for the corrected client. Each case must pass its existing transport and listener assertions and host validation, and cleanup must pass. The result always carries `qualified: false`. The full acceptance oracle still requires thirteen cases. An earlier or host-side baseline cannot supply the missing observation.
