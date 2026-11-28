@@ -34,3 +34,5 @@ The baseline is nine issues and nine implementation PRs through full release rea
 After RF-01, RF-02 and RF-03 can run in parallel alongside RF-04 discovery. RF-04 runtime qualification needs the integrated core and replay path. RF-06 dataset discovery can overlap those lanes.
 
 The next lanes have [bounded preparation and ownership](next-packages.md) from proven RF-01 revision `6d8b4ec`; the current RF-04 source/runtime boundary is maintained in its owning design/ledger.
+
+[RF-07F](rf-07f-windows-trust.md) adds read-only Windows signature verification for the pinned installer and a separately triggered native qualification.

@@ -5,6 +5,7 @@
 [CmdletBinding()]
 param(
     [switch]$Install,
+    [switch]$VerifyOnly,
     [string]$TargetName = ''
 )
 
@@ -117,6 +118,7 @@ function Write-Receipt([string]$Status, [bool]$New, $ExitCode) {
 }
 
 try {
+    if ($Install -and $VerifyOnly) { throw 'Conflicting installer modes' }
     Assert-PlainPath $PSScriptRoot
     $allowed = @('bundle.json', 'Install.ps1', 'root-ca.pem', 'agent-cert.pem',
         'agent-key.pem', $MsiName, 'install-receipt.json')
@@ -155,7 +157,7 @@ try {
             throw 'Material integrity mismatch'
         }
     }
-    if (-not $Install) {
+    if (-not $Install -and -not $VerifyOnly) {
         [ordered]@{ status = 'dry_run'; installed = $false; downloaded = $false;
             enrolled = $false; verified_live = $false; windows_runtime_qualified = $false
         } | ConvertTo-Json -Compress
@@ -172,17 +174,19 @@ try {
         @($processors | Where-Object { $_.Architecture -ne 9 }).Count -ne 0) {
         throw 'Only native Windows x64 target is supported for qualification'
     }
-    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
-    $principal = New-Object Security.Principal.WindowsPrincipal($identity)
-    if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-        throw 'Administrator authorization is required'
-    }
-    if (-not [string]::Equals($TargetName, $manifest.target_machine, [StringComparison]::OrdinalIgnoreCase) -or
-        -not [string]::Equals([Environment]::MachineName, $manifest.target_machine, [StringComparison]::OrdinalIgnoreCase)) {
-        throw 'Explicit target does not match this machine'
-    }
-    if (Test-Path -LiteralPath $ReceiptPath) {
-        throw 'Prior installation reservation requires operator inspection'
+    if ($Install) {
+        $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+        $principal = New-Object Security.Principal.WindowsPrincipal($identity)
+        if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+            throw 'Administrator authorization is required'
+        }
+        if (-not [string]::Equals($TargetName, $manifest.target_machine, [StringComparison]::OrdinalIgnoreCase) -or
+            -not [string]::Equals([Environment]::MachineName, $manifest.target_machine, [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'Explicit target does not match this machine'
+        }
+        if (Test-Path -LiteralPath $ReceiptPath) {
+            throw 'Prior installation reservation requires operator inspection'
+        }
     }
     $msiPath = Join-Path $PSScriptRoot $MsiName
     $msiStream = Open-ReadLocked $msiPath 67108864
@@ -195,6 +199,12 @@ try {
         -not (Same-Text $signature.SignerCertificate.Subject $manifest.signer_subject) -or
         -not (Same-Text $signature.SignerCertificate.Thumbprint $manifest.signer_thumbprint)) {
         throw 'Independent publisher identity does not match'
+    }
+    if ($VerifyOnly) {
+        [ordered]@{ status = 'signature_verified'; installed = $false; downloaded = $false;
+            enrolled = $false; verified_live = $false; windows_runtime_qualified = $false
+        } | ConvertTo-Json -Compress
+        exit 0
     }
     # Check every file whose ACL will be changed, including the running script.
     # FileShare.Read handles remain held through hash/signature/ACL/MSI use.

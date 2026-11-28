@@ -89,3 +89,5 @@ uv run --locked --offline python scripts/wazuh_prepare.py capacity \
 ```
 
 A successful exit means the measurements were collected. Read `checks` in the output for each prerequisite. CPU and memory compare the Docker engine's reported allocation with four cores and 8 GB (8,000,000,000 bytes). `engine_os` describes the daemon. Docker Desktop can report `linux` on a Mac. The report leaves the engine data volume's available space and the Linux kernel's map limit unknown. Deployment planning also needs the 50 GB storage and 262144 map-limit checks and a separate budget for a combined deployment. A failed query or target mismatch refuses the assessment. To repeat, choose a new output filename in the private directory. [Assessment design](rf-07d-capacity.md)
+
+For a read-only native signer check on Windows x64, place the verified MSI in its prepared package and run `./Install.ps1 -VerifyOnly`. The check compares Windows trust and the exact administrator-configured certificate identity before reporting `signature_verified`. [RF-07F qualification and scope](rf-07f-windows-trust.md)
