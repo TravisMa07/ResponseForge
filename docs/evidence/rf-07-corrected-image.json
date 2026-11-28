@@ -1,0 +1,167 @@
+{
+  "revision": "5e187a4f3d337f60d3f5829b5807c15f9a0fd9a9",
+  "scope": "corrected-only",
+  "image_id": "sha256:040136f4e123bd6396b4987e5b1160ed6e393b79733ee2e7e4417f28bb0adcfe",
+  "native_adapter": true,
+  "node": "v18.19.0",
+  "openssl": "Node OpenSSL 3.0.12+quic",
+  "axios": [
+    "1.18.1"
+  ],
+  "verified_core_files": 297,
+  "verified_optional_files": 6,
+  "optional_packages": {
+    "supports-color": "5.5.0",
+    "has-flag": "3.0.0"
+  },
+  "harness_sha256": "96e636528a71dd8e8c16519233757994a404a506df8da52a292d99db92139125",
+  "wrapper_sha256": "09e03fdfbb3daebeae66a191b7b75d2ae85f31fa54389caf93d48b9fff88d932",
+  "proof_sha256": "ea99749d976562d68a0187a75630603b7facb9a80e4e92dbb1b1c09698753f0c",
+  "stdin_sha256": "9c196f2584ece8ccc0187a8d83ab7b3edecb107e4037f3ae92ed8a14993d83cb",
+  "cases": {
+    "HTTPS_redirect": {
+      "methods": {
+        "authenticate": "ERR_BAD_RESPONSE",
+        "request": "ERR_BAD_RESPONSE"
+      },
+      "status": 302,
+      "http_observations": {
+        "redirectHTTPS": [
+          1,
+          1
+        ]
+      },
+      "bad_identity": 0,
+      "outside_module_resolutions": 0
+    },
+    "HTTP_redirect": {
+      "methods": {
+        "authenticate": "ERR_BAD_RESPONSE",
+        "request": "ERR_BAD_RESPONSE"
+      },
+      "status": 302,
+      "http_observations": {
+        "redirectHTTP": [
+          1,
+          1
+        ]
+      },
+      "bad_identity": 0,
+      "outside_module_resolutions": 0
+    },
+    "URL_control": {
+      "methods": {
+        "authenticate": "url-policy-refusal",
+        "request": "url-policy-refusal"
+      },
+      "status": null,
+      "http_observations": {},
+      "bad_identity": 0,
+      "outside_module_resolutions": 0
+    },
+    "URL_credentials": {
+      "methods": {
+        "authenticate": "url-policy-refusal",
+        "request": "url-policy-refusal"
+      },
+      "status": null,
+      "http_observations": {},
+      "bad_identity": 0,
+      "outside_module_resolutions": 0
+    },
+    "different_CA": {
+      "methods": {
+        "authenticate": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+        "request": "UNABLE_TO_VERIFY_LEAF_SIGNATURE"
+      },
+      "status": null,
+      "http_observations": {},
+      "bad_identity": 0,
+      "outside_module_resolutions": 0
+    },
+    "environment_TLS_zero": {
+      "methods": {
+        "authenticate": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+        "request": "UNABLE_TO_VERIFY_LEAF_SIGNATURE"
+      },
+      "status": null,
+      "http_observations": {},
+      "bad_identity": 0,
+      "outside_module_resolutions": 0
+    },
+    "hostile_proxy": {
+      "methods": {
+        "authenticate": "valid-response",
+        "request": "valid-response"
+      },
+      "status": null,
+      "http_observations": {
+        "good": [
+          1,
+          1
+        ]
+      },
+      "bad_identity": 0,
+      "outside_module_resolutions": 0
+    },
+    "missing_CA": {
+      "methods": {
+        "authenticate": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+        "request": "UNABLE_TO_VERIFY_LEAF_SIGNATURE"
+      },
+      "status": null,
+      "http_observations": {},
+      "bad_identity": 0,
+      "outside_module_resolutions": 0
+    },
+    "plain_HTTP": {
+      "methods": {
+        "authenticate": "url-policy-refusal",
+        "request": "url-policy-refusal"
+      },
+      "status": null,
+      "http_observations": {},
+      "bad_identity": 0,
+      "outside_module_resolutions": 0
+    },
+    "trusted_CA_matching_SAN": {
+      "methods": {
+        "authenticate": "valid-response",
+        "request": "valid-response"
+      },
+      "status": null,
+      "http_observations": {
+        "good": [
+          1,
+          1
+        ]
+      },
+      "bad_identity": 0,
+      "outside_module_resolutions": 0
+    },
+    "untrusted_chain": {
+      "methods": {
+        "authenticate": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+        "request": "UNABLE_TO_VERIFY_LEAF_SIGNATURE"
+      },
+      "status": null,
+      "http_observations": {},
+      "bad_identity": 0,
+      "outside_module_resolutions": 0
+    },
+    "wrong_SAN": {
+      "methods": {
+        "authenticate": "ERR_TLS_CERT_ALTNAME_INVALID",
+        "request": "ERR_TLS_CERT_ALTNAME_INVALID"
+      },
+      "status": null,
+      "http_observations": {},
+      "bad_identity": 0,
+      "outside_module_resolutions": 0
+    }
+  },
+  "exit_code": 0,
+  "cleanup_verified": true,
+  "full_image_qualified": false,
+  "baseline_executed": false
+}
