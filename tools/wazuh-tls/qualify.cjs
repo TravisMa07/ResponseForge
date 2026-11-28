@@ -55,14 +55,21 @@ function installModuleGuard(files) {
 
 async function child(config) {
   // Dependencies and the complete compiled class must load before refusal is evidence.
+  const stage = name => { if (config.correctedDiagnostic) process.stderr.write('corrected child stage: ' + name + '\n'); };
+  stage('guard-initialization');
   const outsideModules = config.allowedModules ? installModuleGuard([...config.allowedModules, config.module, path.join(path.dirname(config.module),'cookie.js')]) : () => 0;
+  stage('module-resolution');
   if (config.axiosEntry) assert.equal(fs.realpathSync(require('node:module').createRequire(config.module).resolve('axios')), config.axiosEntry, 'Compiled module dependency escaped audited toolchain');
+  stage('axios-import');
   const axios = require(config.axiosEntry || 'axios');
+  stage('client-import');
   const {ServerAPIClient} = require(config.module);
+  stage('client-setup');
   const host = {url: config.url, port: config.port, username: 'synthetic-user', password: 'synthetic-password'};
   const client = new ServerAPIClient({warn() {}}, {get: async () => host, isEnabledAuthWithRunAs: () => false}, {});
   const scoped = client.asScoped({}, {headers: {cookie: 'other=1; wz-token=synthetic-cookie-token; end=2'}});
   const results = {loaded: true, axios: axios.VERSION};
+  stage('transport');
   for (const method of ['authenticate', 'request']) {
     try {
       const value = method === 'authenticate' ? await scoped.authenticate('synthetic') :
@@ -73,6 +80,7 @@ async function child(config) {
         policy: error.message === 'Verified HTTPS manager API URL required'};
     }
   }
+  stage('guard-verification');
   assert.equal(outsideModules(), 0, 'Unverified module resolution attempted');
   results.module_guard = Boolean(config.allowedModules);
   results.outside_module_resolutions = outsideModules();
@@ -89,6 +97,10 @@ function runChild(config, env) {
     proc.on('error', reject);
     proc.on('close', code => {
       clearTimeout(timeout);
+      if (code !== 0 && config.correctedDiagnostic) {
+        const marker = err.match(/^corrected child stage: ([a-z-]+)$/gm)?.at(-1);
+        return reject(new Error(marker || 'corrected child stage: unknown'));
+      }
       if (code !== 0) return reject(new Error('Fixture child setup/execution failed (not security refusal)'));
       try {resolve(JSON.parse(out));} catch {reject(new Error('Invalid child evidence'));}
     });
@@ -196,7 +208,7 @@ async function main(profile = defaultProfile) {
     const redirectHTTP = await listen('redirectHTTP','good',()=>`http://127.0.0.1:${plain}/redirect-target`);
     async function check(name, port, env, expectation, url='https://127.0.0.1', module=modules.corrected) {
       const before = structuredClone(counters);
-      const result = await runChild({module,url,port,axiosEntry:profile.axiosEntry,allowedModules:profile.allowedModules},{...baseEnv,...env});
+      const result = await runChild({module,url,port,correctedDiagnostic:profile.correctedOnly === true,axiosEntry:profile.axiosEntry,allowedModules:profile.allowedModules},{...baseEnv,...env});
       assert.equal(result.loaded,true); assert.equal(result.axios,profile.axiosVersion);
       const delta = Object.fromEntries(Object.entries(counters).map(([key,value])=>[key,Object.fromEntries(Object.entries(value).map(([k,v])=>[k,v-before[key][k]]))]));
       records[name] = {result,delta};
@@ -218,12 +230,16 @@ async function main(profile = defaultProfile) {
       return result;
     }
     const trusted = {NODE_EXTRA_CA_CERTS:path.join(materials,'trusted.pem')};
-    // Baseline must actually load and exchange credentials, exposing the original defect.
-    const beforeRed = structuredClone(counters.untrusted);
-    const baseline = await runChild({module:modules.original,url:'https://127.0.0.1',port:bad,axiosEntry:profile.axiosEntry,allowedModules:profile.allowedModules},baseEnv);
-    assert(baseline.loaded && baseline.authenticate.success && baseline.request.success,'Original defect not reproduced');
-    assert.equal(counters.untrusted.auth-beforeRed.auth,1); assert.equal(counters.untrusted.request-beforeRed.request,1);
-    records.original_insecure_baseline = {loaded:true,secure_assertion:'FAIL: untrusted certificate accepted',authHTTP:1,requestHTTP:1,module_guard:Boolean(baseline.module_guard),outside_module_resolutions:baseline.outside_module_resolutions};
+    if (profile.correctedOnly) {
+      report.scope = 'corrected-only';
+    } else {
+      // Baseline must actually load and exchange credentials, exposing the original defect.
+      const beforeRed = structuredClone(counters.untrusted);
+      const baseline = await runChild({module:modules.original,url:'https://127.0.0.1',port:bad,axiosEntry:profile.axiosEntry,allowedModules:profile.allowedModules},baseEnv);
+      assert(baseline.loaded && baseline.authenticate.success && baseline.request.success,'Original defect not reproduced');
+      assert.equal(counters.untrusted.auth-beforeRed.auth,1); assert.equal(counters.untrusted.request-beforeRed.request,1);
+      records.original_insecure_baseline = {loaded:true,secure_assertion:'FAIL: untrusted certificate accepted',authHTTP:1,requestHTTP:1,module_guard:Boolean(baseline.module_guard),outside_module_resolutions:baseline.outside_module_resolutions};
+    }
     await check('trusted_CA_matching_SAN',good,trusted,'success');
     await check('missing_CA',good,{},'refuse');
     await check('different_CA',good,{NODE_EXTRA_CA_CERTS:path.join(materials,'other.pem')},'refuse');

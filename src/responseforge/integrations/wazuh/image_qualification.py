@@ -679,22 +679,27 @@ def _proof(
     if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+(?:[-+].*)?", value.get("node", "")):
         raise PreparationError("Actual bundled Node version required")
     scenarios = value.get("scenarios", {})
-    if set(scenarios) != SCENARIOS:
-        raise PreparationError("Native case matrix incomplete")
-    baseline = scenarios["original_insecure_baseline"]
-    if (
-        any(
-            type(baseline.get(k)) is not int
-            for k in ("authHTTP", "requestHTTP", "outside_module_resolutions")
-        )
-        or baseline.get("loaded") is not True
-        or baseline.get("authHTTP") != 1
-        or baseline.get("requestHTTP") != 1
-        or baseline.get("module_guard") is not True
-        or baseline.get("outside_module_resolutions") != 0
-        or baseline.get("secure_assertion") != "FAIL: untrusted certificate accepted"
+    corrected_only = fixture.get("session", {}).get("scope") == "corrected-only"
+    expected_cases = SCENARIOS - {"original_insecure_baseline"} if corrected_only else SCENARIOS
+    if set(scenarios) != expected_cases or value.get("scope") != fixture.get("session", {}).get(
+        "scope"
     ):
-        raise PreparationError("Genuine original insecurity not reproduced")
+        raise PreparationError("Native case matrix or scope mismatch")
+    if not corrected_only:
+        baseline = scenarios["original_insecure_baseline"]
+        if (
+            any(
+                type(baseline.get(k)) is not int
+                for k in ("authHTTP", "requestHTTP", "outside_module_resolutions")
+            )
+            or baseline.get("loaded") is not True
+            or baseline.get("authHTTP") != 1
+            or baseline.get("requestHTTP") != 1
+            or baseline.get("module_guard") is not True
+            or baseline.get("outside_module_resolutions") != 0
+            or baseline.get("secure_assertion") != "FAIL: untrusted certificate accepted"
+        ):
+            raise PreparationError("Genuine original insecurity not reproduced")
     for name in SCENARIOS - {"original_insecure_baseline"}:
         scenario = scenarios[name]
         result, delta = scenario["result"], scenario["delta"]
@@ -776,9 +781,12 @@ def execute_run(
     allow_image_build: bool = False,
     allow_isolated_fixture: bool = False,
     cached_parent: bool = False,
+    corrected_only: bool = False,
     runner: Runner | None = None,
     policy: ImagePolicy | None = None,
 ) -> dict[str, Any]:
+    if type(corrected_only) is not bool:
+        raise PreparationError("Invalid fixture scope")
     if type(cached_parent) is not bool:
         raise PreparationError("Cached parent selection must be boolean")
     if allow_image_build is not True or allow_isolated_fixture is not True:
@@ -803,6 +811,7 @@ def execute_run(
             "native_adapter": gateway.native,
             "phase": "RESERVED",
             "cached_parent": cached_parent,
+            "corrected_only": corrected_only,
             "qualified": False,
         },
     )
@@ -846,6 +855,8 @@ def execute_run(
             raise PreparationError("Inspected image differs from produced IID")
         _record(run_dir / "image.json", {"id": image, "native_adapter": gateway.native})
         fixture["session"] = {"run_id": plan["run_id"], "nonce": plan["nonce"], "image_id": image}
+        if corrected_only:
+            fixture["session"]["scope"] = "corrected-only"
         stdin = _canonical(fixture) + b"\n"
         if len(stdin) > MAX_INPUT:
             raise PreparationError("Runtime input size exceeded")
@@ -942,7 +953,8 @@ def execute_run(
         report = {
             "phase": "COMPLETE",
             "native_adapter": gateway.native,
-            "qualified": gateway.native,
+            "qualified": gateway.native and not corrected_only,
+            "corrected_only": corrected_only,
             "image_built": gateway.native,
             "image_executed": gateway.native,
             "image_id": image,

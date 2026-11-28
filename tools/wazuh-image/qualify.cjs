@@ -80,7 +80,7 @@ async function run(root,session,inputSha,generator) {
   let emitted=false;
   try {
     process.stderr.write('image fixture: tls-harness\n');
-    await main({nodeVersion:process.version,axiosVersion:'1.18.1',parentAxiosMetadataOnly:true,
+    await main({correctedOnly:session.scope === 'corrected-only',nodeVersion:process.version,axiosVersion:'1.18.1',parentAxiosMetadataOnly:true,
       compilerName:'installed-image-javascript-no-compilation',compilerVersion:'not-applicable',
       claim:'derived image primary Linux Node and installed client TLS fixture only',
       argv:['--bundle',path.join(root,'bundle'),'--state-dir',state],
