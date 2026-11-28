@@ -3,22 +3,74 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
 const {main,snapshot}=require('../wazuh-tls/qualify.cjs');
 const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
+// mountinfo field 6 describes the mount itself. The superblock can still be rw.
+function assertImageMount(file, mountinfo) {
+  assert(file.startsWith('/usr/share/wazuh-dashboard/') && path.posix.resolve(file) === file,
+    'Expected a canonical installed artifact path');
+  let roots = 0;
+  for (const line of mountinfo.trimEnd().split('\n')) {
+    const fields = line.split(' ');
+    assert(fields.length >= 10 && fields.indexOf('-') >= 6, 'Invalid mountinfo record');
+    const point = fields[4].replace(/\\([0-7]{3})/g, (_, octal) => String.fromCharCode(parseInt(octal, 8)));
+    assert(point.startsWith('/'), 'Invalid mount point');
+    if (point === '/') {
+      roots++;
+      const options = fields[5].split(',');
+      assert(options.includes('ro') && !options.includes('rw'), 'Writable image root');
+    } else {
+      assert(file !== point && !file.startsWith(point + '/'), 'Installed artifact covered by another mount');
+    }
+  }
+  assert.equal(roots, 1, 'Expected one image root');
+}
+
+function installedReader() {
+  // The pre-start inspection requires a read-only root, no privileges/capabilities,
+  // and a private mount namespace. Validate the visible mount table inside it too.
+  const mounts = fs.readFileSync('/proc/self/mountinfo', 'utf8');
+  return (file, limit) => {
+    assertImageMount(file, mounts);
+    assert.equal(fs.realpathSync(file), file, 'Installed artifact symlink refused');
+    const fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
+    try {
+      const stat = fs.fstatSync(fd);
+      assert(stat.isFile() && stat.nlink === 1 && stat.size > 0 && stat.size <= limit,
+        'Unexpected installed file type or size');
+      const bytes = Buffer.alloc(stat.size);
+      for (let offset = 0; offset < bytes.length;) {
+        const length = fs.readSync(fd, bytes, offset, bytes.length - offset, null);
+        assert(length > 0, 'Incomplete installed artifact');
+        offset += length;
+      }
+      return bytes;
+    } finally {
+      fs.closeSync(fd);
+    }
+  };
+}
+
 async function run(root,session,inputSha,generator) {
+  process.stderr.write('image fixture: identity\n');
   assert.equal(process.platform,'linux');assert.equal(process.arch,'arm64');
   assert.equal(process.getuid(),1000);assert.equal(process.getgid(),1000);
   assert(/^[0-9a-f]{32}$/.test(session.run_id)&&/^[0-9a-f]{64}$/.test(session.nonce)&&/^sha256:[0-9a-f]{64}$/.test(session.image_id));
+  process.stderr.write('image fixture: policies\n');
   const policyPath=path.join(root,'deploy/wazuh/image-qualification/source.lock.json');
   const policy=JSON.parse(snapshot(policyPath,32768));
   const packaged=JSON.parse(snapshot(path.join(root,'deploy/wazuh/packaged-client/source.lock.json'),262144));
+  process.stderr.write('image fixture: installed-node\n');
+  const readInstalled = installedReader();
   assert.equal(fs.realpathSync(process.execPath),policy.node_path,'Only primary bundled executable allowed');
-  assert.equal(hash(snapshot(process.execPath,134217728)),policy.node_sha256,'Bundled executable mismatch');
-  assert.equal(hash(snapshot(policy.node_license_path,262144)),policy.node_license_sha256);
+  assert.equal(hash(readInstalled(process.execPath,134217728)),policy.node_sha256,'Bundled executable mismatch');
+  assert.equal(hash(readInstalled(policy.node_license_path,262144)),policy.node_license_sha256);
+  process.stderr.write('image fixture: installed-client-and-dependencies\n');
   const selected={};
   for(const member of packaged.files) {
-    const filename='/'+member.path,bytes=snapshot(filename,member.size===29637?65536:member.size);
+    const filename='/'+member.path,bytes=readInstalled(filename,filename===policy.client_path?65536:member.size);
     assert.equal(hash(bytes),filename===policy.client_path?policy.client_sha256:member.sha256,'Installed file mismatch');
     selected[filename]=bytes;
   }
+  process.stderr.write('image fixture: fixture-inputs\n');
   const original=snapshot(path.join(root,'original/server-api-client.js'),65536);
   assert.equal(hash(original),packaged.compiled_patch.original_sha256);
   const corrected=selected[policy.client_path],cookie=selected['/'+packaged.compiled_patch.cookie_path];
@@ -27,12 +79,13 @@ async function run(root,session,inputSha,generator) {
   const allowed=Object.keys(selected);
   let emitted=false;
   try {
+    process.stderr.write('image fixture: tls-harness\n');
     await main({nodeVersion:process.version,axiosVersion:'1.18.1',parentAxiosMetadataOnly:true,
       compilerName:'installed-image-javascript-no-compilation',compilerVersion:'not-applicable',
       claim:'derived image primary Linux Node and installed client TLS fixture only',
       argv:['--bundle',path.join(root,'bundle'),'--state-dir',state],
       axiosEntry:'/'+packaged.compiled_patch.axios_entry,allowedModules:allowed,nodePath:'',
-      correctedModule:policy.client_path,opensslVersion:'Node OpenSSL '+process.versions.openssl,
+      correctedModule:policy.client_path,readInstalled,opensslVersion:'Node OpenSSL '+process.versions.openssl,
       async prepareMaterials(destination) {
         for(const name of materials) fs.writeFileSync(path.join(destination,name),snapshot(path.join(root,'materials',name),16384),{mode:0o600,flag:'wx'});
       },
@@ -56,4 +109,4 @@ async function run(root,session,inputSha,generator) {
     if(!emitted)throw error;
   }
 }
-module.exports={run};
+module.exports={run,assertImageMount};

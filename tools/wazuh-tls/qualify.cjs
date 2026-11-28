@@ -161,7 +161,8 @@ async function main(profile = defaultProfile) {
     modules[kind] = path.join(dir,'server-api-client.js');
   }
   if (profile.correctedModule) {
-    assert.equal(hash(snapshot(profile.correctedModule,65536)),hash(snapshot(modules.corrected,65536)),'Installed correction differs from verified bytes');
+    const readInstalled = profile.readInstalled || snapshot;
+    assert.equal(hash(readInstalled(profile.correctedModule,65536)),hash(snapshot(modules.corrected,65536)),'Installed correction differs from verified bytes');
     modules.corrected = profile.correctedModule;
   }
   const servers = [], counters = {}, records = {};
