@@ -533,6 +533,26 @@ def preflight_run(
     }
 
 
+def _matches_parent(value: dict[str, Any], policy: ImagePolicy) -> bool:
+    if value.get("Id") == policy.parent_id:
+        return True
+    # Desktop's containerd store can expose the platform manifest ID here.
+    # The reviewed 2,750-byte manifest binds the config digest in parent_id.
+    digest = policy.parent_ref.split("@", 1)[1]
+    descriptor = value.get("Descriptor")
+    refs = value.get("RepoDigests")
+    return (
+        value.get("Id") == digest
+        and isinstance(descriptor, dict)
+        and descriptor.get("digest") == digest
+        and descriptor.get("mediaType") == "application/vnd.oci.image.manifest.v1+json"
+        and type(descriptor.get("size")) is int
+        and descriptor["size"] == 2750
+        and isinstance(refs, list)
+        and policy.parent_ref in refs
+    )
+
+
 def _image(
     value: dict[str, Any], policy: ImagePolicy, plan: dict[str, Any], *, derived: bool
 ) -> str:
@@ -542,7 +562,7 @@ def _image(
         value["Os"] != "linux"
         or value["Architecture"] != "arm64"
         or not re.fullmatch(r"sha256:[0-9a-f]{64}", value["Id"])
-        or (not derived and value["Id"] != policy.parent_id)
+        or (not derived and not _matches_parent(value, policy))
         or tuple(layers[:13]) != policy.rootfs
         or len(layers) != (14 if derived else 13)
         or any(not re.fullmatch(r"sha256:[0-9a-f]{64}", x) for x in layers)
@@ -659,22 +679,27 @@ def _proof(
     if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+(?:[-+].*)?", value.get("node", "")):
         raise PreparationError("Actual bundled Node version required")
     scenarios = value.get("scenarios", {})
-    if set(scenarios) != SCENARIOS:
-        raise PreparationError("Native case matrix incomplete")
-    baseline = scenarios["original_insecure_baseline"]
-    if (
-        any(
-            type(baseline.get(k)) is not int
-            for k in ("authHTTP", "requestHTTP", "outside_module_resolutions")
-        )
-        or baseline.get("loaded") is not True
-        or baseline.get("authHTTP") != 1
-        or baseline.get("requestHTTP") != 1
-        or baseline.get("module_guard") is not True
-        or baseline.get("outside_module_resolutions") != 0
-        or baseline.get("secure_assertion") != "FAIL: untrusted certificate accepted"
+    corrected_only = fixture.get("session", {}).get("scope") == "corrected-only"
+    expected_cases = SCENARIOS - {"original_insecure_baseline"} if corrected_only else SCENARIOS
+    if set(scenarios) != expected_cases or value.get("scope") != fixture.get("session", {}).get(
+        "scope"
     ):
-        raise PreparationError("Genuine original insecurity not reproduced")
+        raise PreparationError("Native case matrix or scope mismatch")
+    if not corrected_only:
+        baseline = scenarios["original_insecure_baseline"]
+        if (
+            any(
+                type(baseline.get(k)) is not int
+                for k in ("authHTTP", "requestHTTP", "outside_module_resolutions")
+            )
+            or baseline.get("loaded") is not True
+            or baseline.get("authHTTP") != 1
+            or baseline.get("requestHTTP") != 1
+            or baseline.get("module_guard") is not True
+            or baseline.get("outside_module_resolutions") != 0
+            or baseline.get("secure_assertion") != "FAIL: untrusted certificate accepted"
+        ):
+            raise PreparationError("Genuine original insecurity not reproduced")
     for name in SCENARIOS - {"original_insecure_baseline"}:
         scenario = scenarios[name]
         result, delta = scenario["result"], scenario["delta"]
@@ -755,9 +780,15 @@ def execute_run(
     *,
     allow_image_build: bool = False,
     allow_isolated_fixture: bool = False,
+    cached_parent: bool = False,
+    corrected_only: bool = False,
     runner: Runner | None = None,
     policy: ImagePolicy | None = None,
 ) -> dict[str, Any]:
+    if type(corrected_only) is not bool:
+        raise PreparationError("Invalid fixture scope")
+    if type(cached_parent) is not bool:
+        raise PreparationError("Cached parent selection must be boolean")
     if allow_image_build is not True or allow_isolated_fixture is not True:
         raise PreparationError("Separate owner grant and both explicit execution flags required")
     selected = policy or load_image_policy()
@@ -779,6 +810,8 @@ def execute_run(
             "source": plan["source_fingerprint"],
             "native_adapter": gateway.native,
             "phase": "RESERVED",
+            "cached_parent": cached_parent,
+            "corrected_only": corrected_only,
             "qualified": False,
         },
     )
@@ -787,9 +820,10 @@ def execute_run(
     intent = False
     try:
         _engine(gateway, plan)
-        gateway.call(
-            ["pull", "--quiet", "--platform=linux/arm64", selected.parent_ref], timeout=240
-        )
+        if not cached_parent:
+            gateway.call(
+                ["pull", "--quiet", "--platform=linux/arm64", selected.parent_ref], timeout=240
+            )
         parent = gateway.obj(["image", "inspect", selected.parent_ref, "--format", "{{json .}}"])
         _image(parent, selected, plan, derived=False)
         _engine(gateway, plan)
@@ -821,6 +855,8 @@ def execute_run(
             raise PreparationError("Inspected image differs from produced IID")
         _record(run_dir / "image.json", {"id": image, "native_adapter": gateway.native})
         fixture["session"] = {"run_id": plan["run_id"], "nonce": plan["nonce"], "image_id": image}
+        if corrected_only:
+            fixture["session"]["scope"] = "corrected-only"
         stdin = _canonical(fixture) + b"\n"
         if len(stdin) > MAX_INPUT:
             raise PreparationError("Runtime input size exceeded")
@@ -917,7 +953,8 @@ def execute_run(
         report = {
             "phase": "COMPLETE",
             "native_adapter": gateway.native,
-            "qualified": gateway.native,
+            "qualified": gateway.native and not corrected_only,
+            "corrected_only": corrected_only,
             "image_built": gateway.native,
             "image_executed": gateway.native,
             "image_id": image,

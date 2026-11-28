@@ -1,0 +1,22 @@
+{
+  "revision": "f7a16dc65d748e66a12dfcf4110fde927b6b41e7",
+  "cached_parent": true,
+  "pulls": 0,
+  "builds": 1,
+  "starts": 1,
+  "derived_image_id": "sha256:53e91e40101e1899ae8e7ec6fb765281001a4049eeeda1b7cb9c1919eb755b56",
+  "input_sha256": "b888ff5e1723cb947cb798812620cd1f29d2c8837c0a5eb756aaa8a7c07e9842",
+  "partial_report_sha256": "acd982fa1ee39ce0ca8797ae96b573b408a49924c2e89e50d2d1c39bcbcdd317",
+  "platform": "linux",
+  "architecture": "arm64",
+  "node": "v18.19.0",
+  "node_sha256": "6bb2cbd5b711131ca70ef0c8e42089b0cd0ff2791edbb8e3d5a97de16bbebd30",
+  "openssl": "Node OpenSSL 3.0.12+quic",
+  "verified_installed_files": 297,
+  "exit_code": 1,
+  "oom_killed": false,
+  "failure": "Fixture child setup/execution failed (not security refusal)",
+  "reported_scenarios": 0,
+  "cleanup_verified": true,
+  "qualified": false
+}

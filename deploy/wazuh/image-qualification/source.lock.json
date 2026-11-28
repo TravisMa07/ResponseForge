@@ -49,5 +49,59 @@
   },
   "bundled_node_version_observed": false,
   "image_built": false,
-  "image_executed": false
+  "image_executed": false,
+  "corrected_diagnostic_dependencies": {
+    "files": [
+      {
+        "path": "/usr/share/wazuh-dashboard/node_modules/supports-color/index.js",
+        "size": 2771,
+        "sha256": "2626aab9a13dc645b1746d6ff1c919b7d27adee60729825404f24e70d982acb3"
+      },
+      {
+        "path": "/usr/share/wazuh-dashboard/node_modules/supports-color/package.json",
+        "size": 818,
+        "sha256": "34c434b27dc21bd0de7b5edca42fa0d9ebf72d2ac823c72865a334cb8fcfb9b5"
+      },
+      {
+        "path": "/usr/share/wazuh-dashboard/node_modules/supports-color/license",
+        "size": 1109,
+        "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
+      },
+      {
+        "path": "/usr/share/wazuh-dashboard/node_modules/has-flag/index.js",
+        "size": 320,
+        "sha256": "dc0f89bdb136779f9ec062e0a2963a3ec89f45731eec9e8028907ae9f9e9034d"
+      },
+      {
+        "path": "/usr/share/wazuh-dashboard/node_modules/has-flag/package.json",
+        "size": 710,
+        "sha256": "5f786f6d16a53e7171fda89adc83bbd9c07fc17fb9de7ea78431283972593984"
+      },
+      {
+        "path": "/usr/share/wazuh-dashboard/node_modules/has-flag/license",
+        "size": 1109,
+        "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
+      }
+    ],
+    "packages": [
+      {
+        "name": "supports-color",
+        "version": "5.5.0",
+        "path": "/usr/share/wazuh-dashboard/node_modules/supports-color",
+        "license": "MIT",
+        "license_path": "/usr/share/wazuh-dashboard/node_modules/supports-color/license",
+        "attribution": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)"
+      },
+      {
+        "name": "has-flag",
+        "version": "3.0.0",
+        "path": "/usr/share/wazuh-dashboard/node_modules/has-flag",
+        "license": "MIT",
+        "license_path": "/usr/share/wazuh-dashboard/node_modules/has-flag/license",
+        "attribution": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)"
+      }
+    ],
+    "payload_sha256": "77117a11f0736bfe3b558431afcbe11c1797b3b6b0ba8afbf6698e47b5e3c097",
+    "resolver_origin": "/usr/share/wazuh-dashboard/node_modules/debug/src/node.js"
+  }
 }
