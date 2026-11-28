@@ -9,3 +9,15 @@ The attachment is 90,858 bytes with SHA-256 `c304f93ea2d56b4bd8d7b01647b20adf267
 Use the authenticated native route in process with fresh private SQLite state and generated source credentials. Check an unauthenticated rejection, incorrect configured hostname rejection, successful first intake, replay after reopening state and conflict on different delivery bytes with the same native identity. Verify one persisted case, exact received bytes, mapped time, medium severity, source and endpoint. The public projection contains only hashes and contract outcomes. No action provider is configured. The external capture supports release-candidate payload compatibility. Local manager deployment, native endpoint enrollment and RF-08 remain separate.
 
 The attachment has no verified redistribution grant. Obtain it separately for private inspection. Keep raw input, names, native identifiers, tokens, outbox and SQLite state out of Git. Default CI uses original synthetic data and downloads nothing.
+
+## Repeat locally
+
+Save the [QA attachment](https://github.com/user-attachments/files/33869748/e2e-40614-windows-ootb-win11-alerts.json) in a private directory, owner-readable only. In the same directory create a mode-0600 `binding.json` object with string fields `hostname` and `agent_id`. Use the “Agent node” and “Alerts of agent” entries in the linked QA narrative. The verifier compares their joint digest with the independent expectation before constructing the allowlist. Supply a new output directory name under a private parent.
+
+```sh
+uv run --locked --offline python tools/wazuh-capture/qualify.py \
+  --capture .local/qa/source.json --binding .local/qa/binding.json \
+  --output .local/qa/verified
+```
+
+The test uses generated credentials, the application’s FastAPI route in-process and a private SQLite database. The result file contains aggregate outcomes. The raw attachment and database belong in private storage.
