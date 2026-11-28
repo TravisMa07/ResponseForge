@@ -51,3 +51,5 @@ The first fixture exited during setup. The pinned image contains group-writable 
 ### Independent corrected-client diagnostic
 
 A fresh `--corrected-only` trial runs all twelve corrected-client cases against the installed module. Its session and report must identify this scope. The child uses the same verified Node and dependency guard. Setup failures may emit bounded error categories for the corrected client. Each case must pass its existing transport and listener assertions and host validation, and cleanup must pass. The result always carries `qualified: false`. The full acceptance oracle still requires thirteen cases. An earlier or host-side baseline cannot supply the missing observation.
+
+The installed debug module optionally imports `supports-color`. For the corrected diagnostic, verify the two additional CommonJS entry files, both package metadata files, and both MIT license files against the pinned payload before expanding the child module allowlist. Only the two verified JavaScript entries gain execution permission. Mismatch in any of the six files must stop child startup. The 297 original artifacts retain their independent checks.
