@@ -28,6 +28,11 @@ def main(argv: list[str] | None = None) -> int:
     execute.add_argument("--run-dir", type=Path, required=True)
     execute.add_argument("--allow-image-build", action="store_true")
     execute.add_argument("--allow-isolated-fixture", action="store_true")
+    execute.add_argument(
+        "--cached-parent",
+        action="store_true",
+        help="Require the pinned parent in the local engine store; skip pull",
+    )
     recover = sub.add_parser("recover")
     recover.add_argument("--run-dir", type=Path, required=True)
     recover.add_argument("--allow-owned-cleanup", action="store_true")
@@ -43,6 +48,7 @@ def main(argv: list[str] | None = None) -> int:
             result = execute_run(
                 args.run_dir,
                 allow_image_build=args.allow_image_build,
+                cached_parent=args.cached_parent,
                 allow_isolated_fixture=args.allow_isolated_fixture,
             )
         else:

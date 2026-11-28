@@ -27,6 +27,8 @@ uv run --locked --offline python scripts/wazuh_image.py execute \
   --run-dir .local/image-run --allow-image-build --allow-isolated-fixture
 ```
 
+When the pinned parent has already been pulled into this engine, add `--cached-parent` to the execute command for a newly prepared packet. The runner inspects the exact repository digest and requires the same pinned parent configuration and layers. A cache miss ends the run. The original execution reservation and diagnostics stay available for review.
+
 The controller independently validates executable bytes, snapshots the exact two-file build archive and fixture/bootstrap before mutation, and durably reserves execution. Docker receives the retained archive on stdin, not a mutable filesystem directory. Parent and derived image config/layers must pass before container creation. The unstarted container must pass containment inspection before attached execution. The retained runtime stdin binds run/nonce/immutable image ID. Logs record input size/hash rather than keys. Keys still exist in private fixture/runtime files: never publish the run directory.
 
 The fixture verifies the primary Linux Node binary/license, installed corrected client and other296 selected files before vendor code executes. All13 actual TLS observations, strict source/image/session identities, exit0 and exact cleanup are required. Missing/failed/skipped observations or an injected Docker test double cannot qualify an image. Offline tests use original synthetic data and harmless child processes; they download and start nothing. Optional loader vectors run with `node tests/rf07c4/bootstrap.test.cjs` and also cannot qualify an image.

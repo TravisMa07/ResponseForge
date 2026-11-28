@@ -533,6 +533,26 @@ def preflight_run(
     }
 
 
+def _matches_parent(value: dict[str, Any], policy: ImagePolicy) -> bool:
+    if value.get("Id") == policy.parent_id:
+        return True
+    # Desktop's containerd store can expose the platform manifest ID here.
+    # The reviewed 2,750-byte manifest binds the config digest in parent_id.
+    digest = policy.parent_ref.split("@", 1)[1]
+    descriptor = value.get("Descriptor")
+    refs = value.get("RepoDigests")
+    return (
+        value.get("Id") == digest
+        and isinstance(descriptor, dict)
+        and descriptor.get("digest") == digest
+        and descriptor.get("mediaType") == "application/vnd.oci.image.manifest.v1+json"
+        and type(descriptor.get("size")) is int
+        and descriptor["size"] == 2750
+        and isinstance(refs, list)
+        and policy.parent_ref in refs
+    )
+
+
 def _image(
     value: dict[str, Any], policy: ImagePolicy, plan: dict[str, Any], *, derived: bool
 ) -> str:
@@ -542,7 +562,7 @@ def _image(
         value["Os"] != "linux"
         or value["Architecture"] != "arm64"
         or not re.fullmatch(r"sha256:[0-9a-f]{64}", value["Id"])
-        or (not derived and value["Id"] != policy.parent_id)
+        or (not derived and not _matches_parent(value, policy))
         or tuple(layers[:13]) != policy.rootfs
         or len(layers) != (14 if derived else 13)
         or any(not re.fullmatch(r"sha256:[0-9a-f]{64}", x) for x in layers)
@@ -755,9 +775,12 @@ def execute_run(
     *,
     allow_image_build: bool = False,
     allow_isolated_fixture: bool = False,
+    cached_parent: bool = False,
     runner: Runner | None = None,
     policy: ImagePolicy | None = None,
 ) -> dict[str, Any]:
+    if type(cached_parent) is not bool:
+        raise PreparationError("Cached parent selection must be boolean")
     if allow_image_build is not True or allow_isolated_fixture is not True:
         raise PreparationError("Separate owner grant and both explicit execution flags required")
     selected = policy or load_image_policy()
@@ -779,6 +802,7 @@ def execute_run(
             "source": plan["source_fingerprint"],
             "native_adapter": gateway.native,
             "phase": "RESERVED",
+            "cached_parent": cached_parent,
             "qualified": False,
         },
     )
@@ -787,9 +811,10 @@ def execute_run(
     intent = False
     try:
         _engine(gateway, plan)
-        gateway.call(
-            ["pull", "--quiet", "--platform=linux/arm64", selected.parent_ref], timeout=240
-        )
+        if not cached_parent:
+            gateway.call(
+                ["pull", "--quiet", "--platform=linux/arm64", selected.parent_ref], timeout=240
+            )
         parent = gateway.obj(["image", "inspect", selected.parent_ref, "--format", "{{json .}}"])
         _image(parent, selected, plan, derived=False)
         _engine(gateway, plan)
