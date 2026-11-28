@@ -6,7 +6,7 @@ from pathlib import Path
 
 from responseforge.integrations.wazuh.acquisition import fetch_msi
 from responseforge.integrations.wazuh.capacity import inspect_capacity
-from responseforge.integrations.wazuh.deployment import build_plan
+from responseforge.integrations.wazuh.deployment import build_corrected_plan, build_plan
 from responseforge.integrations.wazuh.image_qualification import EngineTarget
 from responseforge.integrations.wazuh.preparation_models import (
     DeploymentTarget,
@@ -22,9 +22,10 @@ ROOT = Path(__file__).resolve().parents[1]
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    plan = sub.add_parser("plan")
-    plan.add_argument("--target", type=Path, required=True)
-    plan.add_argument("--output", type=Path, required=True)
+    for name in ("plan", "corrected-plan"):
+        plan = sub.add_parser(name)
+        plan.add_argument("--target", type=Path, required=True)
+        plan.add_argument("--output", type=Path, required=True)
     capacity = sub.add_parser("capacity", help="Read CPU and memory from a bound local engine")
     capacity.add_argument("--target", type=Path, required=True)
     capacity.add_argument("--output", type=Path, required=True)
@@ -47,12 +48,13 @@ def main(argv: list[str] | None = None) -> int:
     retry.add_argument("--retry-rejected", action="store_true")
     args = parser.parse_args(argv)
     try:
-        if args.command == "plan":
+        if args.command in {"plan", "corrected-plan"}:
             target = DeploymentTarget.model_validate(
                 decode_json(read_file(args.target, 65536, private=True))
             )
             lock = decode_json(read_file(ROOT / "deploy/wazuh/images.lock.json", 65536))
-            result = build_plan(target, lock)
+            planner = build_corrected_plan if args.command == "corrected-plan" else build_plan
+            result = planner(target, lock)
             write_private(args.output, result.model_dump_json(indent=2).encode() + b"\n")
             print(json.dumps({"prepared": True, "ready": False, "runtime_qualified": False}))
         elif args.command == "capacity":
