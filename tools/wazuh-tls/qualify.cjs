@@ -98,7 +98,7 @@ function runChild(config, env) {
     proc.on('close', code => {
       clearTimeout(timeout);
       if (code !== 0 && config.correctedDiagnostic) {
-        const marker = err.match(/^corrected child stage: ([a-z-]+)$/gm)?.at(-1);
+        const marker = err.match(/^corrected child stage: (guard-initialization|module-resolution|axios-import|client-import|client-setup|transport|guard-verification)$/gm)?.at(-1);
         return reject(new Error(marker || 'corrected child stage: unknown'));
       }
       if (code !== 0) return reject(new Error('Fixture child setup/execution failed (not security refusal)'));
