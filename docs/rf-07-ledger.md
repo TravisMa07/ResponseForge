@@ -185,3 +185,12 @@ The [trial record](evidence/rf-07-image-trial.json) binds the retained image, 14
 Source inspection found 80 selected paths or ancestors incompatible with host-style permission checks, including `node/bin` mode 0775. This explains a definite setup blocker. The generic failure receipt cannot establish the first failing assertion. The image reader at `ab400c5` requires a canonical installed path on the single read-only root, rejects covering mounts and checks the pinned content hashes. The shared host reader keeps its private ancestry checks. The new fixture emits bounded setup stage names to private stderr. The native acceptance gate remains open pending another authorized trial.
 
 At `ab400c5`, `make qualify` passed 3,118 tests and all repository checks. All 16 original mount vectors and nine loader vectors passed. C1, C2 and C3 each passed their 13 host TLS scenarios. Independent review found no blocker in the corrected installed reader or the diagnostic/proof separation. The approval covered one fixture, which has run. A further trial using the cached pinned parent requires a new owner grant for one local build, one isolated fixture and ownership-checked cleanup.
+
+
+### Second authorized image trial
+
+On November 27, 2026 (local time), the owner approved one further cached-parent build and one isolated fixture. The reviewed packet at `f7a16dc65d748e66a12dfcf4110fde927b6b41e7` passed preflight. The controller built one derived image, started one fixture and verified removal of its container. The [trial record](evidence/rf-07-image-trial-2.json) binds the private input and partial report to that revision and image.
+
+The corrected reader passed its native installed-file checks, including the primary Node executable and license, patched client and selected dependencies. The partial report identifies Linux ARM64, Node v18.19.0, OpenSSL 3.0.12+quic and 297 selected files. The fixture reached child execution and exited 1 before recording a TLS scenario. The controller recorded `qualified: false`. The retained child failure is generic because the parent suppresses the child diagnostic. Its exact cause remains unknown.
+
+Independent receipt review matched the produced image ID, 13 parent layers plus one added layer, session/input and artifact hashes, exit code, exact container removal and subsequent absence. All six stage markers reached the TLS harness. The reviewer verified the partial report hash against private stdout and confirmed zero recorded scenarios.
