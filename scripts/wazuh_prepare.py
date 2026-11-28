@@ -1,11 +1,13 @@
-"""Prepare gated Wazuh artifacts; no Docker, endpoint or implicit network operations."""
+"""Prepare gated Wazuh artifacts and inspect deployment prerequisites."""
 
 import argparse
 import json
 from pathlib import Path
 
 from responseforge.integrations.wazuh.acquisition import fetch_msi
-from responseforge.integrations.wazuh.deployment import build_plan
+from responseforge.integrations.wazuh.capacity import inspect_capacity
+from responseforge.integrations.wazuh.deployment import build_corrected_plan, build_plan
+from responseforge.integrations.wazuh.image_qualification import EngineTarget
 from responseforge.integrations.wazuh.preparation_models import (
     DeploymentTarget,
     WindowsBundleConfig,
@@ -20,9 +22,13 @@ ROOT = Path(__file__).resolve().parents[1]
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    plan = sub.add_parser("plan")
-    plan.add_argument("--target", type=Path, required=True)
-    plan.add_argument("--output", type=Path, required=True)
+    for name in ("plan", "corrected-plan"):
+        plan = sub.add_parser(name)
+        plan.add_argument("--target", type=Path, required=True)
+        plan.add_argument("--output", type=Path, required=True)
+    capacity = sub.add_parser("capacity", help="Read CPU and memory from a bound local engine")
+    capacity.add_argument("--target", type=Path, required=True)
+    capacity.add_argument("--output", type=Path, required=True)
     windows = sub.add_parser("windows-bundle")
     windows.add_argument("--config", type=Path, required=True)
     windows.add_argument("--output", type=Path, required=True)
@@ -42,14 +48,26 @@ def main(argv: list[str] | None = None) -> int:
     retry.add_argument("--retry-rejected", action="store_true")
     args = parser.parse_args(argv)
     try:
-        if args.command == "plan":
+        if args.command in {"plan", "corrected-plan"}:
             target = DeploymentTarget.model_validate(
                 decode_json(read_file(args.target, 65536, private=True))
             )
             lock = decode_json(read_file(ROOT / "deploy/wazuh/images.lock.json", 65536))
-            result = build_plan(target, lock)
+            planner = build_corrected_plan if args.command == "corrected-plan" else build_plan
+            result = planner(target, lock)
             write_private(args.output, result.model_dump_json(indent=2).encode() + b"\n")
             print(json.dumps({"prepared": True, "ready": False, "runtime_qualified": False}))
+        elif args.command == "capacity":
+            descriptor = decode_json(read_file(args.target, 8192, private=True))
+            if not isinstance(descriptor, dict) or set(descriptor) != {
+                "context",
+                "endpoint",
+                "engine_id",
+            }:
+                raise ValueError("Invalid engine target")
+            report = inspect_capacity(EngineTarget(**descriptor))
+            write_private(args.output, (json.dumps(report, indent=2) + "\n").encode())
+            print(json.dumps({"assessed": True, "ready": False}))
         elif args.command == "windows-bundle":
             cfg = WindowsBundleConfig.model_validate(
                 decode_json(read_file(args.config, 65536, private=True))

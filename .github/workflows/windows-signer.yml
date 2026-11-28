@@ -1,0 +1,19 @@
+name: Windows installer signature
+on:
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: read
+jobs:
+  native-signature:
+    if: github.event.label.name == 'rf07-windows-trust' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify pinned Wazuh packages on Windows x64
+        shell: pwsh
+        run: ./tools/wazuh-windows/qualify.ps1

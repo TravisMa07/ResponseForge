@@ -41,6 +41,19 @@ def _secret(name: str) -> str:
     return "${" + name + ":?Private reviewed credential required}"
 
 
+PRIVATE_DIR = "${RF_WAZUH_PRIVATE_DIR:?Reviewed private configuration required}"
+
+
+def _mount(source: str, destination: str) -> dict[str, Any]:
+    return {
+        "type": "bind",
+        "source": PRIVATE_DIR + "/" + source,
+        "target": destination,
+        "read_only": True,
+        "bind": {"create_host_path": False},
+    }
+
+
 def build_plan(target: DeploymentTarget, lock: dict[str, Any]) -> DeploymentPlan:
     try:
         scoped = DeploymentTarget.model_validate(target.model_dump(mode="json"))
@@ -69,17 +82,6 @@ def build_plan(target: DeploymentTarget, lock: dict[str, Any]) -> DeploymentPlan
         project = (
             "responseforge-wazuh-" + hashlib.sha256(scoped.manager_id.encode()).hexdigest()[:12]
         )
-        private = "${RF_WAZUH_PRIVATE_DIR:?Reviewed private configuration required}"
-
-        def mount(source: str, destination: str) -> dict[str, Any]:
-            return {
-                "type": "bind",
-                "source": private + "/" + source,
-                "target": destination,
-                "read_only": True,
-                "bind": {"create_host_path": False},
-            }
-
         manager_volumes = [
             {"type": "volume", "source": name, "target": destination}
             for name, destination in (
@@ -133,10 +135,10 @@ def build_plan(target: DeploymentTarget, lock: dict[str, Any]) -> DeploymentPlan
             "API_PASSWORD": _secret("RF_WAZUH_DASHBOARD_API_PASSWORD"),
         }
         manager["volumes"] = manager_volumes + [
-            mount("root-ca-manager.pem", "/etc/ssl/root-ca.pem"),
-            mount("wazuh.manager.pem", "/etc/ssl/filebeat.pem"),
-            mount("wazuh.manager-key.pem", "/etc/ssl/filebeat.key"),
-            mount("wazuh_manager.conf", "/wazuh-config-mount/etc/ossec.conf"),
+            _mount("root-ca-manager.pem", "/etc/ssl/root-ca.pem"),
+            _mount("wazuh.manager.pem", "/etc/ssl/filebeat.pem"),
+            _mount("wazuh.manager-key.pem", "/etc/ssl/filebeat.key"),
+            _mount("wazuh_manager.conf", "/wazuh-config-mount/etc/ossec.conf"),
         ]
         indexer = services["wazuh.indexer"]
         indexer["ports"] = ["127.0.0.1:9201:9200"]
@@ -148,7 +150,7 @@ def build_plan(target: DeploymentTarget, lock: dict[str, Any]) -> DeploymentPlan
         indexer["volumes"] = [
             {"type": "volume", "source": "wazuh-indexer-data", "target": "/var/lib/wazuh-indexer"}
         ] + [
-            mount(source, "/usr/share/wazuh-indexer/config/" + destination)
+            _mount(source, "/usr/share/wazuh-indexer/config/" + destination)
             for source, destination in (
                 ("root-ca.pem", "certs/root-ca.pem"),
                 ("wazuh.indexer.pem", "certs/wazuh.indexer.pem"),
@@ -172,7 +174,7 @@ def build_plan(target: DeploymentTarget, lock: dict[str, Any]) -> DeploymentPlan
             "API_PASSWORD": _secret("RF_WAZUH_DASHBOARD_API_PASSWORD"),
         }
         dashboard["volumes"] = [
-            mount(source, "/usr/share/wazuh-dashboard/" + destination)
+            _mount(source, "/usr/share/wazuh-dashboard/" + destination)
             for source, destination in (
                 ("wazuh.dashboard.pem", "certs/wazuh-dashboard.pem"),
                 ("wazuh.dashboard-key.pem", "certs/wazuh-dashboard-key.pem"),
@@ -210,3 +212,48 @@ def build_plan(target: DeploymentTarget, lock: dict[str, Any]) -> DeploymentPlan
         )
     except (ValueError, TypeError, AttributeError, KeyError):
         raise PreparationError("Invalid pinned upstream deployment plan") from None
+
+
+# Exact platform artifacts used by the reviewed source plan and corrected-image trial.
+_ARM64_PINS = {
+    "manager": "sha256:471628c2e47cf56d227c170516e7ba89e5aee55bd9fef831384146af0c3ab2e4",
+    "indexer": "sha256:407d511477f65cf4d57cc9a0928232c52096baa254dd24032dde3bb92d4149ba",
+    "dashboard": "sha256:83560991be21e1cc50f396bd2c8281f903b9a6a33918632057294b2300cfea65",
+}
+_CORRECTED_IMAGE = "sha256:040136f4e123bd6396b4987e5b1160ed6e393b79733ee2e7e4417f28bb0adcfe"
+
+
+def build_corrected_plan(target: DeploymentTarget, lock: dict[str, Any]) -> DeploymentPlan:
+    """Prepare the port-free ARM64 profile bound to the reviewed local image."""
+    plan = build_plan(target, lock)
+    services = plan.compose["services"]
+    if plan.target.architecture != "arm64" or any(
+        services["wazuh." + name]["image"] != "wazuh/wazuh-" + name + "@" + digest
+        for name, digest in _ARM64_PINS.items()
+    ):
+        raise PreparationError("No corrected image evidence for this platform and source set")
+    for service in services.values():
+        service.pop("ports", None)
+    dashboard = services["wazuh.dashboard"]
+    ca = "/usr/share/wazuh-dashboard/certs/manager-api-ca.pem"
+    dashboard.update(image=_CORRECTED_IMAGE, pull_policy="never")
+    dashboard["environment"]["NODE_EXTRA_CA_CERTS"] = ca
+    dashboard["volumes"].append(_mount("manager-api-ca.pem", ca))
+    ssl_dir = "/var/ossec/api/configuration/ssl/"
+    services["wazuh.manager"]["volumes"].extend(
+        [
+            _mount("manager-api.pem", ssl_dir + "server.crt"),
+            _mount("manager-api-key.pem", ssl_dir + "server.key"),
+        ]
+    )
+    return DeploymentPlan(
+        target=plan.target,
+        compose=plan.compose,
+        blockers=("corrected-image-manager-api-startup-unqualified", *BLOCKERS[1:]),
+        source_requirements=(
+            *FILES,
+            "manager-api-ca.pem",
+            "manager-api.pem",
+            "manager-api-key.pem",
+        ),
+    )
