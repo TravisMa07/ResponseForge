@@ -1,0 +1,7 @@
+# RF-07G corrected ARM64 Compose profile
+
+Use `uv run --locked --offline python scripts/wazuh_prepare.py corrected-plan --target TARGET --output NEW_FILE` with the same private deployment target used by the original plan. The resulting private JSON contains a Compose document under `compose` and lists all 18 operator-supplied inputs under `source_requirements`. The default service selection is empty. The explicit `rf07-runtime-unqualified` profile contains the manager, indexer and dashboard on one internal network with zero published ports.
+
+The dashboard selects the local ARM64 image used in the twelve accepted TLS cases and disables pulls. The manager and indexer use their pinned registry manifests. For the manager API, supply a certificate for the service DNS name `wazuh.manager`, its matching key, and the corresponding private CA. The dashboard receives the CA at the path configured in `NODE_EXTRA_CA_CERTS`. The API key stays on the manager. This profile requires the reviewed image to exist locally.
+
+Qualification ran the real CLI, checked its private output and passed the resulting document through Docker Compose config with an unreachable daemon socket. Private credential and security-index bootstrap, runtime access to mounted identities, daemon capacity, and secured manager startup require operator qualification. RF-08 owns enrollment, real alert delivery through Shuffle, approved effects and recovery. [Independent contract](expectations/rf-07g.md)

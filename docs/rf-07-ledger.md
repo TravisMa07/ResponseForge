@@ -221,3 +221,11 @@ Exact implementation `c1b6ba6` passed the real recorded contract run and all 3,1
 ## RF-07F native Windows signature preflight
 
 At RF-07E head `5bae08e`, the new generated-script suite passed the existing dry-run and failed four tests because the named verification mode was unavailable. Expectations and tests froze at `19eecae`. After implementation, all five tests passed with PowerShell 7.7.0 on macOS ARM64. Independent inspection confirmed that the verification and installation paths share the lock, SHA-512, Windows trust and publisher checks. Signature-only execution returns before ACL, reservation and installer operations. [Windows qualification](rf-07f-windows-trust.md)
+
+## RF-07G corrected deployment profile
+
+At RF-07F implementation `43342cc`, the full repository qualification passed 3,169 tests with PowerShell available. On Windows Server 2022 the first native fixture verified both pinned MSI files as Valid. The two releases had different signer identities and the fixture refused the predecessor pin. [Native trial](https://github.com/TravisMa07/ResponseForge/actions/runs/46103140978)
+
+The corrected profile expectations froze at `748d4a2`. The nine tests failed on the old planner and passed at `9d10eb7`. Independent review reproduced the private CLI artifact (SHA-256 `968931a5ca0cea764aa8c10fa00512bd3255443d4005645c9a834bc086b4cc9e`, mode 0600) and verified that retry refused overwrite. The offline Compose parser selected zero services by default and all three with the explicit profile. It preserved the corrected dashboard image ID, manager-only API key, separate dashboard CA and absence of published ports. The [profile](rf-07g-profile.md) records prerequisites for an actual startup.
+
+Full local qualification at `9d10eb7` passed 3,178 tests and all repository checks on macOS ARM64 with PowerShell 7.7.0 available.

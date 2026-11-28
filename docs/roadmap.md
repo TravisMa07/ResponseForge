@@ -36,3 +36,5 @@ After RF-01, RF-02 and RF-03 can run in parallel alongside RF-04 discovery. RF-0
 The next lanes have [bounded preparation and ownership](next-packages.md) from proven RF-01 revision `6d8b4ec`; the current RF-04 source/runtime boundary is maintained in its owning design/ledger.
 
 [RF-07F](rf-07f-windows-trust.md) adds read-only Windows signature verification for the pinned installer and a separately triggered native qualification.
+
+[RF-07G](rf-07g-profile.md) binds the reviewed ARM64 dashboard and manager API trust into the optional deployment profile. The complete three-service graph passed offline Compose parsing. Secured startup and RF-08 endpoint qualification remain open.
