@@ -16,3 +16,5 @@ Frozen against RF-07E at `5bae08ee1884e4e16ed27e83c09e9c97667b23ce` before chang
 | Installation | Preserve existing authorization, target, lock and reservation gates. |
 
 The native experiment uses a separate, independently hash-pinned package to establish the expected publisher. Only the candidate is passed to the generated script. Synthetic material, offline refusal tests and platform emulation cannot establish the native candidate's trust status.
+
+After the predecessor certificate failed its native comparison, the release-specific oracle uses a separately signed PE from the independently distributed WAPT snapshot. Freeze its exact subject and thumbprint before the second Windows trial. Keep the original predecessor as a real wrong-leaf refusal. The production trust requirements are unchanged. [Release-reference procedure](../rf-07f-windows-trust.md)

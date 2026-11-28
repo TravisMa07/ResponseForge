@@ -114,15 +114,23 @@ try {
         Write-Output (@{ artifact = $pair[0]; native_status = [string]$s.Status } | ConvertTo-Json -Compress)
         if ($s.Status -ne 'Valid' -or $null -eq $s.SignerCertificate) { throw "Native signer unavailable for $($pair[0])" }
     }
-    $expected = $reference.SignerCertificate
+    # Release-QA pin from AGENT_AUTH.EXE's distinct signed PE message in the
+    # separately attested Tranquil IT distribution. See the reference procedure.
+    $expected = @{
+        Subject = 'CN="Wazuh, Inc", O="Wazuh, Inc", L=Campbell, S=California, C=US'
+        Thumbprint = 'BC2AEA7A07F090E5A430DD7E2267BC58EB5BD094'
+    }
     if ($actual.SignerCertificate.Subject -cne $expected.Subject -or $actual.SignerCertificate.Thumbprint -cne $expected.Thumbprint) {
-        throw 'Native candidate publisher differs from independently pinned predecessor'
+        throw 'Native signer differs from the independently reviewed release reference'
     }
     Write-BoundFixture $expected.Subject $expected.Thumbprint
     Invoke-Case 'default_without_msi' @() 'dry_run'
     Invoke-Case 'missing_msi' @('-VerifyOnly') $null
     $bundledMsi = Join-Path $bundle $candidateName
     Copy-Item -LiteralPath $candidate -Destination $bundledMsi
+    Write-BoundFixture $reference.SignerCertificate.Subject $reference.SignerCertificate.Thumbprint
+    Invoke-Case 'rotated_predecessor_pin' @('-VerifyOnly') $null
+    Write-BoundFixture $expected.Subject $expected.Thumbprint
     Invoke-Case 'conflicting_modes' @('-VerifyOnly', '-Install') $null
     Invoke-Case 'valid_signature' @('-VerifyOnly') 'signature_verified'
     [IO.File]::WriteAllText((Join-Path $bundle 'install-receipt.json'), '{"fixture_observation":true}', $utf8)
