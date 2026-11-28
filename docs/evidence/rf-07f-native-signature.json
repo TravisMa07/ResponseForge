@@ -1,0 +1,93 @@
+{
+  "revision": "256e5ab9f4c07b8232e2891d59630e0f6585b1de",
+  "windows": "Microsoft Windows NT 10.0.20348.0",
+  "architecture": "X64",
+  "fixture_powershell": "7.6.10",
+  "entrypoint_powershell": "5.1.20348.5773",
+  "baseline_sha256": "e3f18109d36c98c2f861f210fc6661226d99251b79321c5d7ff27821b906ea49",
+  "candidate_sha512": "54f83c01dd35573d8501eab553ebdd72ad4de75383636efb25f01e782521e83281065f8075a369239c13a5a5e3f3599a754eb3204ff56cfce2b2afd9ae911152",
+  "baseline_native_status": "Valid",
+  "candidate_native_status": "Valid",
+  "expected_subject": "CN=\"Wazuh, Inc\", O=\"Wazuh, Inc\", L=Campbell, S=California, C=US",
+  "expected_thumbprint": "BC2AEA7A07F090E5A430DD7E2267BC58EB5BD094",
+  "candidate_subject": "CN=\"Wazuh, Inc\", O=\"Wazuh, Inc\", L=Campbell, S=California, C=US",
+  "candidate_thumbprint": "BC2AEA7A07F090E5A430DD7E2267BC58EB5BD094",
+  "script_sha256": "7e1a60dc7b3f2cca1a296590631c3d6dadc975b4d521470d8daa971c78d9f55c",
+  "cases": [
+    {
+      "case": "default_without_msi",
+      "exit": 0,
+      "expected_status": "dry_run",
+      "unchanged_bundle": true
+    },
+    {
+      "case": "missing_msi",
+      "exit": 2,
+      "expected_status": null,
+      "unchanged_bundle": true
+    },
+    {
+      "case": "rotated_predecessor_pin",
+      "exit": 2,
+      "expected_status": null,
+      "unchanged_bundle": true
+    },
+    {
+      "case": "conflicting_modes",
+      "exit": 2,
+      "expected_status": null,
+      "unchanged_bundle": true
+    },
+    {
+      "case": "valid_signature",
+      "exit": 0,
+      "expected_status": "signature_verified",
+      "unchanged_bundle": true
+    },
+    {
+      "case": "existing_receipt",
+      "exit": 0,
+      "expected_status": "signature_verified",
+      "unchanged_bundle": true
+    },
+    {
+      "case": "wrong_subject",
+      "exit": 2,
+      "expected_status": null,
+      "unchanged_bundle": true
+    },
+    {
+      "case": "wrong_thumbprint",
+      "exit": 2,
+      "expected_status": null,
+      "unchanged_bundle": true
+    },
+    {
+      "case": "changed_material",
+      "exit": 2,
+      "expected_status": null,
+      "unchanged_bundle": true
+    },
+    {
+      "case": "changed_manifest",
+      "exit": 2,
+      "expected_status": null,
+      "unchanged_bundle": true
+    },
+    {
+      "case": "changed_msi",
+      "exit": 2,
+      "expected_status": null,
+      "unchanged_bundle": true
+    },
+    {
+      "case": "restored_candidate",
+      "exit": 0,
+      "expected_status": "signature_verified",
+      "unchanged_bundle": true
+    }
+  ],
+  "installed": false,
+  "enrolled": false,
+  "verified_live": false
+}

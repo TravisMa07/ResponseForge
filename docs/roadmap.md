@@ -38,3 +38,5 @@ The next lanes have [bounded preparation and ownership](next-packages.md) from p
 [RF-07F](rf-07f-windows-trust.md) adds read-only Windows signature verification for the pinned installer and a separately triggered native qualification.
 
 [RF-07G](rf-07g-profile.md) binds the reviewed ARM64 dashboard and manager API trust into the optional deployment profile. The complete three-service graph passed offline Compose parsing. Secured startup and RF-08 endpoint qualification remain open.
+
+RF-07’s issue acceptance evidence is ready for owner review in the four open PRs. The [acceptance matrix](acceptance.md#rf-07-review-stack) records captured input, native Windows signer verification and the corrected deployment profile alongside outstanding live operations. RF-08 requires a supplied endpoint and separate authorization.

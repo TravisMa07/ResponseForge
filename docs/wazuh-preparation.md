@@ -16,7 +16,7 @@ The output contains a Compose object and explicit blockers/requirements. All thr
 
 The private configuration tree, unique credentials, all stock demo users/security-index initialization, CA/SAN/node/admin/API identities, sender Python placement and resource/sysctl budget still need reviewed preparation and actual qualification. Required environment placeholders have no example-password fallback. Stock configurations must not be copied unchanged.
 
-A pinned dashboard plugin hardcodes TLS certificate verification off on the manager API leg. A CA file or environment variable does not override that code. The plan therefore requires a separately reviewed source correction/new image and TLS/runtime qualification. Do not invoke its profile as a workaround. Registry metadata establishes advertised manifests only, not image-layer/source/runtime compatibility. No startup command is provided by this preparation CLI.
+A pinned dashboard plugin hardcodes TLS certificate verification off on the manager API leg. A CA file or environment variable does not override that code. The original plan describes this stock image. The [corrected ARM64 profile](rf-07g-profile.md) selects the locally tested dashboard image and supplies the manager API CA. Do not invoke its profile as a workaround. Registry metadata establishes advertised manifests only, not image-layer/source/runtime compatibility. No startup command is provided by this preparation CLI.
 
 ## Prepare the native sender
 

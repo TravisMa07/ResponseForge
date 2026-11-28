@@ -45,3 +45,12 @@ RF-07A [offline intake evidence](evidence/rf-07a-intake.json) checks bounded nat
 
 
 RF-07B [preparation evidence](evidence/rf-07b-preparation.json) establishes durable sender/outbox behavior, private integrity-bound Windows package generation and an always-gated immutable upstream plan. Actual loopback HTTPS and portable script controls use original synthetic material. Actual MSI byte hash checks are not native signature/ACL/install/enrollment proof. The owner accepted the twelve corrected-client image cases. The external Windows release-QA capture passed the authenticated intake contract. The corrected ARM64 profile passed offline Compose parsing. Private bootstrap and service startup remain unverified. [Capture evidence](rf-07e-capture.md) · [Deployment profile](rf-07g-profile.md)
+
+### RF-07 review stack
+
+| Gate | Observed result |
+| --- | --- |
+| Captured contract and configured target | External Windows QA alert accepted once, duplicate survived restart, wrong actor or target refused, changed bytes conflicted. [Capture](rf-07e-capture.md) |
+| Installer integrity, publisher and dry-run | Windows x64 native signature matched the release-specific reviewed signer. All twelve cases preserved bundle bytes and ACLs. [Native receipt](evidence/rf-07f-native-signature.json) |
+| Upstream-derived profile and TLS | Three isolated ARM64 services behind an explicit profile, corrected local dashboard image and manager-specific CA, zero published ports. Twelve installed-client TLS cases accepted by owner. [Profile](rf-07g-profile.md) |
+| Operator and runtime prerequisites | CPU and RAM measured. VM disk, kernel map limit, private security bootstrap, secured service startup and combined capacity remain unverified. Actual Windows installation, enrollment and live sensor-to-Shuffle effects require a separately authorized endpoint. [Operator guide](wazuh.md) |

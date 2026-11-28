@@ -28,7 +28,7 @@ Raw source is retained privately in the case SQLite file under the existing inde
 
 An intake-only report says mode=live, simulated=false and verified_live=false. This describes the configured source mode, not proof of a live response. The available evidence establishes only the received source alert; process lineage, endpoint state, sessions and action effects remain unavailable. Collection APIs do not query a live endpoint in RF-07A. Health/readiness prove the local API/DB only.
 
-## Remaining RF-07B / RF-08 work
+## Operator prerequisites and live qualification
 
 The optional manager profile must derive from pinned upstream topology and independently reviewed image/resource/platform identities, replace stock example credentials, preserve TLS and restrict management to loopback/private lab scope. Do not start stock Compose, reuse Shuffle OpenSearch, change host sysctl/resources or open enrollment ports implicitly. Current Desktop allocation is not a qualified combined Shuffle/Wazuh capacity result.
 
@@ -39,4 +39,4 @@ A custom sender must use fixed private operator destination/credential/CA config
 RF-08 requires explicit administrator authorization and a supplied isolated endpoint: real sensor alert→Wazuh→same case/Shuffle flow, approved harmless supported action, separate dispatch/ack/effect proof and recovery. Wazuh active response is not automatic full network isolation. No manager startup, installation, agent enrollment, live response, merge or release is authorized by this runbook.
 
 
-Current RF-07B [preparation tools](wazuh-preparation.md) implement a durable safe sender, always-gated immutable deployment plan and private hash/independent-signer guarded Windows bundle. The source-discovered dashboard→manager TLS bypass remains an explicit source-patch/runtime blocker; no environment override or generated package establishes live readiness. Actual Windows/manager/capture/endpoint gates above remain open.
+The [preparation tools](wazuh-preparation.md) provide a durable authenticated sender and private Windows package. The [captured intake contract](rf-07e-capture.md) passed on an external Windows release-QA alert. The owner accepted twelve native checks on the corrected dashboard client. The [ARM64 Compose profile](rf-07g-profile.md) uses that local image and the manager API CA. Secured manager startup, end-to-end delivery through Shuffle and endpoint effects still need live evidence.
