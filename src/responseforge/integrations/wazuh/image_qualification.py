@@ -170,10 +170,13 @@ def _fingerprint() -> str:
     )
 
 
-def _target(value: EngineTarget) -> None:
+def validate_engine_target(value: EngineTarget) -> None:
     from urllib.parse import urlsplit
 
-    endpoint = urlsplit(value.endpoint)
+    try:
+        endpoint = urlsplit(value.endpoint)
+    except ValueError:
+        raise PreparationError("Invalid local engine endpoint") from None
     if (
         not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}", value.context)
         or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}", value.engine_id)
@@ -292,7 +295,7 @@ def prepare_run(
     policy: ImagePolicy | None = None,
 ) -> Path:
     selected = policy or load_image_policy()
-    _target(target)
+    validate_engine_target(target)
     _policy(selected)
     private_directory(bundle)
     raw = read_file(fixture, MAX_INPUT, private=True)
@@ -365,7 +368,7 @@ def _load(run_dir: Path, policy: ImagePolicy, *, strict: bool = True) -> dict[st
     plan = _json(run_dir / "plan.json", 32768)
     _policy(policy)
     target = EngineTarget(**plan["target"])
-    _target(target)
+    validate_engine_target(target)
     if (
         plan.get("schema_version") != "1.0"
         or not re.fullmatch(r"[0-9a-f]{32}", plan["run_id"])

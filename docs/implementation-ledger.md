@@ -246,3 +246,6 @@ C3 exact8adf0c1 passes2,904 repository tests/all checks,89 source cases,six modu
 ## RF-07C3 merge / C4 guarded execution preparation
 
 #28 merges as303365b and actual merged checks pass2,904 tests/all checks. C4 freezec430963 precedes independent controller/process reds and disjoint implementation. Root owns shared policy/controller/Node hooks/CLI/status; independent test lane owns tests/rf07c4, process writer owns process_runner.py only, reviewers inspect actual controls read-only. The [ledger](rf-07-ledger.md) records198 C4 tests, resealed-input review correction and separate pending image grant/runtime gates. [Operator packet](wazuh-image-qualification.md) is executable preparation, not actual image qualification.
+
+
+PR #30 merged at `5e2197c`. Actual merged `make qualify` passed 3,128 tests and all required checks. The accepted twelve-case scope and outstanding original-client baseline are tracked under issue #7. RF-07D starts from this merge. Integration owns the CLI, engine assessment and shared documentation. A separate lane owns offline capacity expectations and tests, with independent review of the actual private report. [RF-07 ledger](rf-07-ledger.md)

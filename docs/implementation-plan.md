@@ -92,3 +92,6 @@ RF-07C3 [design](rf-07c3-design.md)/[expectations](expectations/rf-07c3.md) star
 
 
 RF-07C4 [design](rf-07c4-design.md)/[expectations](expectations/rf-07c4.md) implements the next guarded image execution packet. Separate owner approval and genuine bundled Linux Node/image proof remain required before draft promotion; [operator controls](wazuh-image-qualification.md) preserve no host mounts/ports/default entrypoint and ownership-only recovery.
+
+
+RF-07D adds a read-only single-node [capacity assessment](rf-07d-capacity.md) before provisioning. It leaves engine storage, Linux map limit and combined workload qualification as distinct follow-ups.

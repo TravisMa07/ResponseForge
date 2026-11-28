@@ -202,3 +202,10 @@ The owner authorized continued scoped trials on November 27, 2026. An independen
 At `5e187a4`, a fresh cached-parent build and fixture produced twelve passing native corrected-client cases on Linux ARM64 with Node v18.19.0 and Axios 1.18.1. Both methods succeeded with trusted CA/SAN and with hostile proxy variables. The CA, hostname and URL-policy checks observed the expected refusal before HTTP, and both redirect cases stopped at the redirect listener. Every child reported zero outside module resolutions. The controller verified all session and executable identities, successful exit and owned cleanup. The [redacted observations](evidence/rf-07-corrected-image.json) bind the private proof to the image and actual runtime input. The complete repository qualification passed 3,128 tests and all required checks. The original-client credential-disclosure baseline was excluded from this diagnostic. Its absence keeps full image qualification open.
 
 Independent review recomputed both method outcomes and seven listener deltas for every case, the report and session hashes, guard results, exit status and exact container removal. The captured stdout matched the retained proof. The reviewer confirmed the twelve-case result and its `qualified: false` overall status.
+
+
+## RF-07D deployment capacity
+
+The owner authorized merging #30 at `04ea379`. Both hosted jobs passed. The actual merge `5e2197c8d70fba04c4b10b7cb24b75fe85ee8361` passed `make qualify` with 3,128 tests and all checks on macOS ARM64. The owner accepted twelve native corrected-client cases for that PR. Issue #7 retains the original-client baseline and deployment requirements.
+
+The [capacity assessment](rf-07d-capacity.md) starts from that verified merge. Expectations froze at `0ac3a73`. The importable scaffold failed 28 of 35 independent cases. Implementation passed the threshold, refusal, target mismatch and fresh-attempt recovery cases. The production CLI refused the initial nonprivate destination directory, then wrote the report under a new owner-only directory. Private reports and diagnostics stay untracked.

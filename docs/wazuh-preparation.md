@@ -77,3 +77,15 @@ Only after those checks does the script restrict package ACLs to owner/Administr
 Real Windows hash/signature/ACL/installer/enrollment behavior and endpoint recovery remain NOT VERIFIED without separately authorized Windows tests. Portable macOS PowerShell parsing/dry-run/refusal and C# layout checks establish only those actual tested paths. Source/published metadata, synthetic loopback HTTPS, MSI byte acquisition and generated-package checks never replace real Wazuh capture, native live Shuffle or endpoint-effect proof. Full issue#7 and RF-08 remain open until their required evidence passes.
 
 The next bounded correction is [RF-07C1 private TLS source preparation](wazuh-tls-source.md). Source/component checks do not enable manager startup or make the deployment ready.
+
+## Check single-node capacity
+
+Use the private engine target from [image preflight](wazuh-image-qualification.md). It contains `context`, `endpoint` (a local Unix socket) and `engine_id`. The capacity command inspects the named context and queries that socket for engine info. It requires an already accessible engine.
+
+```sh
+mkdir -m 700 .local/wazuh-capacity
+uv run --locked --offline python scripts/wazuh_prepare.py capacity \
+  --target .local/image-target.json --output .local/wazuh-capacity/assessment.json
+```
+
+A successful exit means the measurements were collected. Read `checks` in the output for each prerequisite. CPU and memory compare the Docker engine's reported allocation with four cores and 8 GB (8,000,000,000 bytes). `engine_os` describes the daemon. Docker Desktop can report `linux` on a Mac. The report leaves the engine data volume's available space and the Linux kernel's map limit unknown. Deployment planning also needs the 50 GB storage and 262144 map-limit checks and a separate budget for a combined deployment. A failed query or target mismatch refuses the assessment. To repeat, choose a new output filename in the private directory. [Assessment design](rf-07d-capacity.md)
