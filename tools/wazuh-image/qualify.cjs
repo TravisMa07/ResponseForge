@@ -49,6 +49,17 @@ function installedReader() {
   };
 }
 
+function verifiedDiagnosticModules(entries, readInstalled) {
+  const modules = [];
+  for (const entry of entries) {
+    const bytes = readInstalled(entry.path, entry.size);
+    assert.equal(bytes.length, entry.size, 'Diagnostic dependency size mismatch');
+    assert.equal(hash(bytes), entry.sha256, 'Diagnostic dependency digest mismatch');
+    if (entry.path.endsWith('/index.js')) modules.push(entry.path);
+  }
+  return modules;
+}
+
 async function run(root,session,inputSha,generator) {
   process.stderr.write('image fixture: identity\n');
   assert.equal(process.platform,'linux');assert.equal(process.arch,'arm64');
@@ -77,6 +88,9 @@ async function run(root,session,inputSha,generator) {
   const materials=['trusted.pem','other.pem','good.pem','good.key','untrusted.pem','untrusted.key','wrongname.pem','wrongname.key'];
   const state=path.join(root,'state');
   const allowed=Object.keys(selected);
+  if (session.scope === 'corrected-only') {
+    allowed.push(...verifiedDiagnosticModules(policy.corrected_diagnostic_dependencies.files, readInstalled));
+  }
   let emitted=false;
   try {
     process.stderr.write('image fixture: tls-harness\n');
@@ -109,4 +123,4 @@ async function run(root,session,inputSha,generator) {
     if(!emitted)throw error;
   }
 }
-module.exports={run,assertImageMount};
+module.exports={run,assertImageMount,verifiedDiagnosticModules};
