@@ -310,6 +310,13 @@ def create_app(
         ShuffleReconcileRequest,
         ShuffleStartRequest,
     )
+    from responseforge.integrations.wazuh.models import MarkerReadback
+
+    @app.post("/v1/incidents/{incident_id}/wazuh/readback", response_model=MarkerReadback)
+    async def wazuh_readback(incident_id: str, actor: Actor) -> MarkerReadback:
+        from responseforge.integrations.wazuh.service import WazuhService
+
+        return await WazuhService(service).readback(incident_id, actor)
 
     @app.post("/v1/incidents/{incident_id}/wazuh/workflow", response_model=DeliveryRecord)
     async def wazuh_workflow(incident_id: str, actor: Actor) -> DeliveryRecord:
@@ -333,7 +340,12 @@ def create_app(
     async def shuffle_reconcile(
         incident_id: str, item: ShuffleReconcileRequest, actor: Actor
     ) -> DeliveryRecord:
-        return await shuffle_coordinator().reconcile(incident_id, item.run_id, actor)
+        delivery = await shuffle_coordinator().reconcile(incident_id, item.run_id, actor)
+        if settings.wazuh_workflow and settings.providers and delivery.state == "finished":
+            from responseforge.integrations.wazuh.service import WazuhService
+
+            WazuhService(service).prepare_marker(incident_id, actor)
+        return delivery
 
     from responseforge.playbooks.models import PlaybookPlan, PlaybookProgress, PlaybookStepRequest
     from responseforge.playbooks.service import PlaybookService

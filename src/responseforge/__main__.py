@@ -13,6 +13,7 @@ from pydantic import Field, SecretStr, ValidationError
 
 from responseforge.contracts import ActionType, Contract, EndpointRef, Id, Mode, Sha256
 from responseforge.integrations.shuffle.models import ShuffleConfig, ShuffleError, WorkflowBinding
+from responseforge.integrations.wazuh.marker import MarkerConfig, MarkerProvider
 from responseforge.integrations.wazuh.models import WazuhConfig, WazuhWorkflow
 from responseforge.playbooks.models import PlaybookKind
 from responseforge.providers import EvidenceProvider, ResponseProvider
@@ -61,6 +62,7 @@ class FileConfig(Contract):
     shuffle: ShuffleFileConfig | None = None
     playbooks: ReplayPlaybookFileConfig | None = None
     recorded: RecordedConfig | None = None
+    wazuh_marker: MarkerConfig | None = None
     wazuh_workflow: WazuhWorkflow | None = None
     wazuh: WazuhConfig | None = None
 
@@ -93,7 +95,6 @@ def load_settings(path: Path) -> Settings:
             org_id=shuffle.org_id,
         )
     )
-    # The only file-enabled provider is an explicit replay-only fixed mock.
     providers: dict[str, ResponseProvider] = {}
     versions: dict[str, str] = {}
     evidence_provider: EvidenceProvider | None = None
@@ -177,7 +178,18 @@ def load_settings(path: Path) -> Settings:
         providers[recorded_adapter.name] = recorded_adapter
         versions[recorded_adapter.name] = recorded_adapter.version
         evidence_provider = ReplayRegistry((batch,) + recorded_batches)
+    if config.wazuh_marker is not None:
+        if config.mode != Mode.LIVE or config.wazuh is None or config.wazuh_workflow is None or providers:
+            raise ValueError("Isolated native marker workflow required")
+        targets = [a.endpoint for a in config.wazuh.agents
+                   if a.endpoint.endpoint_id == config.wazuh_workflow.endpoint_id]
+        if len(targets) != 1:
+            raise ValueError("Exact native marker endpoint required")
+        marker = MarkerProvider(config.wazuh_marker, targets[0], config.database_path)
+        providers[marker.name] = marker
+        versions[marker.name] = marker.version
     return Settings(
+        live_dispatch_enabled=bool(config.wazuh_marker and config.wazuh_marker.dispatch_enabled),
         database_path=config.database_path,
         wazuh=config.wazuh,
         wazuh_workflow=config.wazuh_workflow,
