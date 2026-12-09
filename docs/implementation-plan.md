@@ -96,4 +96,4 @@ RF-07C4 [design](rf-07c4-design.md)/[expectations](expectations/rf-07c4.md) impl
 
 RF-07D adds a read-only single-node [capacity assessment](rf-07d-capacity.md) before provisioning. It leaves engine storage, Linux map limit and combined workload qualification as distinct follow-ups.
 
-The RF-07 review stack adds the captured Windows intake contract, native signature-only installer check and corrected ARM64 profile. The owner accepted the twelve corrected-client cases for issue #7. See the [qualification ledger](rf-07-ledger.md) and [deployment profile](rf-07g-profile.md) for the measured boundaries.
+Merged PRs #31–34 cover the captured Windows intake contract, native signature-only installer check and corrected ARM64 profile. The owner accepted the twelve corrected-client cases for issue #7. See the [qualification ledger](rf-07-ledger.md) and [deployment profile](rf-07g-profile.md) for the measured boundaries.

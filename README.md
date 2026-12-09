@@ -42,7 +42,7 @@ uv run --locked --offline python -m responseforge --init-config .local/config.js
 uv run --locked --offline python -m responseforge --config .local/config.json
 ```
 
-This creates separate private credentials and binds the API to `127.0.0.1:8000`. No provider, replay scenario or endpoint action starts automatically. See the [API and recovery runbook](docs/core-api.md) and [internal OpenAPI](schemas/internal-api.json). Internal alerts use normalized ResponseForge contracts. [Opt-in native Wazuh intake](docs/wazuh.md) has bounded offline source-contract checks; captured manager/endpoint and live response qualification remain separate. [Sender, gated profile and Windows package preparation](docs/wazuh-preparation.md) default to dry-run and do not install or start services.
+This creates separate private credentials and binds the API to `127.0.0.1:8000`. No provider, replay scenario or endpoint action starts automatically. See the [API and recovery runbook](docs/core-api.md) and [internal OpenAPI](schemas/internal-api.json). Internal alerts use normalized ResponseForge contracts. [Opt-in native Wazuh intake](docs/wazuh.md) has bounded offline source-contract checks; the external Windows release-QA capture passed the intake contract. Fresh VM delivery and live response await RF-08. [Sender, gated profile and Windows package preparation](docs/wazuh-preparation.md) default to dry-run and do not install or start services.
 
 ## Run the foundation checks
 
@@ -71,4 +71,4 @@ No endpoint operation is authorized by cloning this repository. Live operations 
 
 Public source availability does not grant a software license. The project license remains an owner decision; no open-source license is selected in this foundation. Upstream software and datasets retain their own terms.
 
-The [guarded image qualification packet](docs/wazuh-image-qualification.md) prepares the next dashboard-client image check. Actual image build and isolated bundled-Node execution await a separate owner grant; no manager/dashboard or endpoint operation is implied.
+The owner accepted twelve corrected dashboard-client TLS cases for RF-07. Secured service startup and endpoint verification remain open. [RF-07 qualification](docs/rf-07-ledger.md#rf-07-final-merge-qualification)

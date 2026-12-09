@@ -41,12 +41,14 @@ RF-05B [aggregate evidence](evidence/rf-05b-runtime.json) qualifies the three-do
 RF-06B2 [actual evidence](evidence/rf-06b2-runtime.json) satisfies the bounded recorded-scenario gate: independently inspected source/rights/field mappings, genuine native positive/negative/escalation/approval/denial/expiry/fault branches, immutable source-backed plans/audit/reports,3 verified simulated effects, duplicate suppression, measured readiness/action timings and preserved restart state. LSASS access lacks creation/lineage/theft proof; tasks lack execution; note lacks encryption/content; DNS lacks session/download/C2. Narrowing is explicit and source negatives are not benignness claims. The [runbook](recorded-runtime.md) keeps acquisition opt-in and offline CI independent. RF-06B2#21 is merged with actual merged checks passing; all live/release/analyst-effort gates remain separate.
 
 
-RF-07A [offline intake evidence](evidence/rf-07a-intake.json) checks bounded native JSON/source authentication, canonical manager/agent mapping, atomic private provenance and safe live-mode no-dispatch reports. Original synthetic tests and published vendor-example compatibility do not satisfy captured endpoint contracts or the P4 live gate. [Deployment/enrollment and live requirements](wazuh.md) remain open under issue#7 and RF-08.
+RF-07A [offline intake evidence](evidence/rf-07a-intake.json) checks bounded native JSON/source authentication, canonical manager/agent mapping, atomic private provenance and safe live-mode no-dispatch reports. Original synthetic tests and published vendor-example compatibility do not satisfy captured endpoint contracts or the P4 live gate. The subsequent RF-07 evidence below covers preparation. RF-08 owns the live run.
 
 
 RF-07B [preparation evidence](evidence/rf-07b-preparation.json) establishes durable sender/outbox behavior, private integrity-bound Windows package generation and an always-gated immutable upstream plan. Actual loopback HTTPS and portable script controls use original synthetic material. Actual MSI byte hash checks are not native signature/ACL/install/enrollment proof. The owner accepted the twelve corrected-client image cases. The external Windows release-QA capture passed the authenticated intake contract. The corrected ARM64 profile passed offline Compose parsing. Private bootstrap and service startup remain unverified. [Capture evidence](rf-07e-capture.md) · [Deployment profile](rf-07g-profile.md)
 
 ### RF-07 review stack
+
+All four PRs merged. The [final merge qualification](rf-07-ledger.md#rf-07-final-merge-qualification) records the local test, build and environment results.
 
 | Gate | Observed result |
 | --- | --- |
