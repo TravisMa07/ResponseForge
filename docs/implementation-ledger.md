@@ -249,3 +249,7 @@ C3 exact8adf0c1 passes2,904 repository tests/all checks,89 source cases,six modu
 
 
 PR #30 merged at `5e2197c`. Actual merged `make qualify` passed 3,128 tests and all required checks. The owner subsequently accepted the twelve corrected-client cases for issue #7. RF-07D starts from this merge. Integration owns the CLI, engine assessment and shared documentation. A separate lane owns offline capacity expectations and tests, with independent review of the actual private report. [RF-07 ledger](rf-07-ledger.md)
+
+## RF-07 closeout
+
+PRs #31–34 merged. At `f3e0a0f` all 3,178 tests and the offline build passed under umask 022. See the [qualification ledger](rf-07-ledger.md#rf-07-final-merge-qualification) for the initial permission failure and remaining lab gates.
