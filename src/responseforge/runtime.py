@@ -26,7 +26,7 @@ from responseforge.contracts import (
     UtcDateTime,
 )
 from responseforge.integrations.shuffle.models import ShuffleConfig, WorkflowBinding
-from responseforge.integrations.wazuh.models import WazuhConfig
+from responseforge.integrations.wazuh.models import WazuhConfig, WazuhWorkflow
 from responseforge.providers import EvidenceProvider, ResponseProvider
 from responseforge.replay_contracts import ReplayBatch
 
@@ -71,6 +71,7 @@ class Settings:
     playbook_bindings: dict[str, str] = field(default_factory=dict)
     playbook_actors: dict[str, str] = field(default_factory=dict)
     playbook_provider: str | None = None
+    wazuh_workflow: WazuhWorkflow | None = None
     wazuh: WazuhConfig | None = field(default=None, repr=False)
     live_dispatch_enabled: bool = False
     provider_timeout: float = 5.0
@@ -164,6 +165,13 @@ class Settings:
             "resource_allowlist",
             {key: frozenset(value) for key, value in self.resource_allowlist.items()},
         )
+
+        if self.wazuh_workflow is not None:
+            choice = self.wazuh_workflow
+            if (self.wazuh is None or self.shuffle_config is None
+                    or choice.workflow_id not in bindings
+                    or choice.endpoint_id not in {a.endpoint.endpoint_id for a in self.wazuh.agents}):
+                raise ValueError("A bound native endpoint and reviewed workflow are required")
 
         if self.wazuh is not None:
             native = WazuhConfig.model_validate(self.wazuh.model_dump(mode="json"))

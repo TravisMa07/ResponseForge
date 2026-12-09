@@ -311,6 +311,18 @@ def create_app(
         ShuffleStartRequest,
     )
 
+    @app.post("/v1/incidents/{incident_id}/wazuh/workflow", response_model=DeliveryRecord)
+    async def wazuh_workflow(incident_id: str, actor: Actor) -> DeliveryRecord:
+        from responseforge.integrations.wazuh.service import workflow_item
+
+        service._principal(actor, {"analyst"})
+        with service.store.transaction() as tx:
+            service._incident(tx, incident_id, actor)
+            item = workflow_item(service, tx, incident_id)
+        return await shuffle_coordinator().start(
+            incident_id, item.selection.workflow_id, item.run_id, actor
+        )
+
     @app.post("/v1/incidents/{incident_id}/shuffle/start", response_model=DeliveryRecord)
     async def shuffle_start(
         incident_id: str, item: ShuffleStartRequest, actor: Actor

@@ -13,7 +13,7 @@ from pydantic import Field, SecretStr, ValidationError
 
 from responseforge.contracts import ActionType, Contract, EndpointRef, Id, Mode, Sha256
 from responseforge.integrations.shuffle.models import ShuffleConfig, ShuffleError, WorkflowBinding
-from responseforge.integrations.wazuh.models import WazuhConfig
+from responseforge.integrations.wazuh.models import WazuhConfig, WazuhWorkflow
 from responseforge.playbooks.models import PlaybookKind
 from responseforge.providers import EvidenceProvider, ResponseProvider
 from responseforge.recorded_contracts import RecordedConfig, recorded_provider_name
@@ -61,6 +61,7 @@ class FileConfig(Contract):
     shuffle: ShuffleFileConfig | None = None
     playbooks: ReplayPlaybookFileConfig | None = None
     recorded: RecordedConfig | None = None
+    wazuh_workflow: WazuhWorkflow | None = None
     wazuh: WazuhConfig | None = None
 
 
@@ -179,6 +180,7 @@ def load_settings(path: Path) -> Settings:
     return Settings(
         database_path=config.database_path,
         wazuh=config.wazuh,
+        wazuh_workflow=config.wazuh_workflow,
         mode=config.mode,
         endpoints=config.endpoints,
         credentials=principals,
