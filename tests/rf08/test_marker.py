@@ -1,3 +1,4 @@
+import asyncio
 import io
 import json
 import runpy
@@ -10,10 +11,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 from responseforge.api import create_app
+from responseforge.core import CaseService
+from responseforge.integrations.shuffle.client import ShuffleTransport
+from responseforge.integrations.shuffle.coordinator import ShuffleCoordinator
 from responseforge.integrations.wazuh.marker import RESOURCE, MarkerConfig, MarkerProvider
+from responseforge.integrations.wazuh.worker import advance
+from responseforge.storage import Store
 from tests.rf04.helpers import EXECUTION_SECRET, WF, native_result, workflow
 from tests.rf04.test_client import wire_response
-from tests.rf07a.helpers import ENDPOINT, auth, encoded
+from tests.rf07a.helpers import ENDPOINT, TOKENS, auth, encoded
 from tests.rf07b.helpers import make_material
 from tests.rf08.test_workflow import ROUTE, lab
 
@@ -112,6 +118,7 @@ def test_native_workflow_approval_marker_and_recovery(tmp_path, ca, fault):
                 },
             )
         result = native_result()
+        run = starts[0]["run_id"]
         result[0]["execution_id"] = run
         return wire_response(
             200,
@@ -151,11 +158,30 @@ def test_native_workflow_approval_marker_and_recovery(tmp_path, ca, fault):
             )
         )
 
+    def pass_once(case):
+        core = CaseService(Store(db), state, clock=lambda: max(now[0], datetime.now(UTC)))
+        coordinator = ShuffleCoordinator(
+            core,
+            ShuffleTransport(state.shuffle_config, transport=httpx.MockTransport(shuffle)),
+            state.shuffle_bindings,
+        )
+        return asyncio.run(
+            advance(
+                core,
+                coordinator,
+                case,
+                credentials[TOKENS["analyst"]],
+                credentials[TOKENS["executor"]],
+            )
+        )
+
     with client() as first:
         event = first.post(ROUTE, headers=auth(), content=encoded())
         assert event.status_code == 201
         case = event.json()["incident_id"]
         incident = "/v1/incidents/" + case
+        assert pass_once(case) == "workflow_uncertain"
+        assert not sends
         start = first.post(incident + "/wazuh/workflow", headers=auth("analyst"))
         run = start.json()["argument"]["run_id"]
         callback = starts[0] | {"workflow_id": WF, "status": "succeeded"}
@@ -172,6 +198,7 @@ def test_native_workflow_approval_marker_and_recovery(tmp_path, ca, fault):
             ),
         )
         assert observed.status_code == 200
+        assert pass_once(case) == "awaiting_approval"
         finished = first.post(
             incident + "/shuffle/reconcile", headers=auth("analyst"), json={"run_id": run}
         )
@@ -197,6 +224,14 @@ def test_native_workflow_approval_marker_and_recovery(tmp_path, ca, fault):
         if fault == "preexisting":
             (endpoint / run).write_text(run + "\n")
         body = {"provider": marker.name}
+        driver_state = pass_once(case)
+        expected = {
+            "expired": "expired",
+            "denied": "rejected",
+            "dry-run": "dry_run",
+            "success": "effect_verified",
+        }.get(fault, "effect_unverified")
+        assert driver_state == expected
         sent = first.post(action + "/execute", headers=auth("executor"), json=body)
         if fault in {"expired", "denied", "dry-run"}:
             assert sent.status_code in {403, 409} and not sends and len(reads) == 1
@@ -208,6 +243,12 @@ def test_native_workflow_approval_marker_and_recovery(tmp_path, ca, fault):
             return
         assert sent.status_code == 200
     with client() as restarted:
+        recovered = pass_once(case)
+        assert recovered == (
+            "effect_verified"
+            if fault in {"success", "lost-ack", "different-agent"}
+            else "effect_unverified"
+        )
         found = restarted.post(action + "/reconcile", headers=auth("executor"), json=body)
         assert found.status_code == 200
         expected_state = (
@@ -236,3 +277,11 @@ def test_native_workflow_approval_marker_and_recovery(tmp_path, ca, fault):
         assert bool(proof["acknowledged_at"]) == (expected_state == "acknowledged")
         assert "manager.invalid" not in str(report) and "x" * 64 not in str(report)
         assert len(reads) == len(set(reads))
+        if fault == "success":
+            with Store(db).transaction() as tx:
+                ack = tx.get("callbacks", "rf08-marker-ack:" + run)
+                ack["acknowledged_at"] = "sensitive-corrupt-proof"
+                tx.replace("callbacks", "rf08-marker-ack:" + run, ack)
+            damaged = restarted.get(incident + "/report", headers=auth("analyst"))
+            assert "sensitive-corrupt-proof" not in damaged.text
+            assert damaged.json()["marker_observations"][0]["acknowledged_at"] is None

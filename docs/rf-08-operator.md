@@ -27,3 +27,15 @@ In the core file, set wazuh_workflow.endpoint_id, wazuh_workflow.rule_id and waz
 5. After lost acknowledgement use POST /v1/actions/{run}/reconcile with the same provider. Recovery can verify the marker and leave acknowledgement unknown. Repeated execute cannot send again. Preserve the database across restart.
 6. Apply the authorized restore or remove the owned marker under the administrator's procedure. POST /v1/incidents/{case}/wazuh/readback again. Require restoration/absent following the original verified effect. If the observer is torn down with the VM, capture this read before dismantling it or preserve separately reviewed snapshot proof. Capture independent teardown, ownership and remaining-resource evidence. The marker read covers the file only.
 7. Export /v1/incidents/{case}/report and retain the protected receipts. Record actual native alert and Shuffle correlation, source revision, workflow hash, platform, UTC timestamps, denied and approved outcomes, actual acknowledgement state, readback and cleanup in the ledger. Windows requires a separate receiver and native qualification if selected.
+
+## Coordinated execution window
+
+The core API receives alerts, human decisions and callbacks. On the same private host, the following process can drive the workflow and approved response during an authorized window. Use the same database, private configuration, implementation revision and reviewed provider inputs as the core. Supply two separate private, mode-0600 credential files for the nonhuman analyst and executor. Keep the human approver credential separate. Run a single driver for the selected lab.
+
+```sh
+uv run --locked --offline python -m responseforge.integrations.wazuh.worker \
+  --config "$RF_LAB_CONFIG" --analyst-token-file "$RF_ANALYST_TOKEN_FILE" \
+  --executor-token-file "$RF_EXECUTOR_TOKEN_FILE" --window-seconds 300
+```
+
+The process scans scoped cases every five seconds, advances matching committed work, and prints counts by state. The required window accepts 1 through 3,600 seconds. Use a fresh case and choose a duration within the administrator grant. An interrupted run can be resumed inside that window using the same database. Existing reservations use observation-only reconciliation. Awaiting approval, dry-run and uncertain outcomes remain visible. A zero exit denotes a completed scan window. Use the report, independent readback and teardown evidence to assess the live gate. The operator performs the denial and restoration reads in the procedure above.
