@@ -257,3 +257,7 @@ PR #30 merged at `5e2197c`. Actual merged `make qualify` passed 3,128 tests and 
 ## RF-07 closeout
 
 PRs #31–34 merged. At `f3e0a0f` all 3,178 tests and the offline build passed under umask 022. See the [qualification ledger](rf-07-ledger.md#rf-07-final-merge-qualification) for the initial permission failure and remaining lab gates.
+
+## RF-08 merge verification and RF-09 replay
+
+PRs #36–41 merged. Main at `68af468` passed all 3,206 tests and the offline build in a new clone. The [RF-09 ledger](rf-09-ledger.md) covers loopback API startup and teardown, six synthetic replay runs and the remaining deployment and live gates.

@@ -9,7 +9,7 @@ The [implementation plan](implementation-plan.md) owns detailed work packages. T
 | 2 | Three real Shuffle workflows with recovery tests | RF-04 transport and RF-05B three native domain workflows qualified locally on Docker Desktop; #18 merged; actual merged-revision checks pass |
 | 3 | Five evidence-backed scenarios with opt-in public data | RF-06A #19 merged and merged checks pass; RF-06B1 #20 merged and merged checks pass; RF-06B2 #21 merged; issue#6 closed; actual merged-revision checks pass; five narrowed recorded scenarios qualified |
 | 4 | Real Wazuh alert and approved safe VM action | RF-07 preparation merged and qualified. Authorized RF-08 VM run pending. |
-| 5 | Fresh-clone reproducibility, docs, and [analyst effort evidence](implementation-plan.md#measure-analyst-time-saved) | Planned: RF-09 |
+| 5 | Fresh-clone reproducibility, docs, and [analyst effort evidence](implementation-plan.md#measure-analyst-time-saved) | Local replay qualified from a fresh clone. Full release remains open |
 | 6 | Optional read-only AI investigation | Deferred until phases 1–5 qualify |
 
 RF-01–03 are merged and their merged revisions verified. Original synthetic replay and five narrowed recorded-observation scenarios are locally qualified; RF-06 is merged and verified; live response remains separately gated. RF-04A/B are merged and their merged checks pass. The [runtime ledger](rf-04-runtime-ledger.md) and [redacted evidence](evidence/rf-04-runtime.json) record five genuine Docker Desktop execution/recovery scenarios passing. [Both target options](shuffle.md) are retained; the explicitly authorized pilot is stopped with volumes retained. Runtime #16 is merged and its merged checks pass; dedicated-VM runtime remains unqualified; RF-05 domain proof is recorded separately below.
@@ -30,8 +30,8 @@ The baseline is nine issues and nine implementation PRs through full release rea
 | RF-05 · Shuffle playbooks | [#5](https://github.com/TravisMa07/ResponseForge/issues/5) | [RF-05A #17](https://github.com/TravisMa07/ResponseForge/pull/17) merged and merged checks pass; [RF-05B #18](https://github.com/TravisMa07/ResponseForge/pull/18) qualifies3 genuine native workflows/14 runs/nine synthetic cases; merged as `ec5d80e`; issue closed; actual merged-revision checks pass |
 | RF-06 · Scenario and dataset qualification | [#6](https://github.com/TravisMa07/ResponseForge/issues/6) | [RF-06A #19](https://github.com/TravisMa07/ResponseForge/pull/19) · merged as6e3ecb4; merged checks pass; [RF-06B1 #20](https://github.com/TravisMa07/ResponseForge/pull/20) · merged as2ff84b8; merged checks pass; [RF-06B2 #21](https://github.com/TravisMa07/ResponseForge/pull/21) merged as2f5e204; issue closed; actual merged checks pass |
 | RF-07 · Wazuh adapter and enrollment bundle | [#7](https://github.com/TravisMa07/ResponseForge/issues/7) | PRs #31–34 merged. Final merge passed 3,178 tests and the offline build. [Qualification ledger](rf-07-ledger.md#rf-07-final-merge-qualification) |
-| RF-08 · Authorized live verification | [#8](https://github.com/TravisMa07/ResponseForge/issues/8) | Pending |
-| RF-09 · Release readiness | [#9](https://github.com/TravisMa07/ResponseForge/issues/9) | Pending |
+| RF-08 · Authorized live verification | [#8](https://github.com/TravisMa07/ResponseForge/issues/8) | Offline implementation merged and qualified on main. Authorized VM run pending |
+| RF-09 · Release readiness | [#9](https://github.com/TravisMa07/ResponseForge/issues/9) | [Fresh-clone replay checks](rf-09-ledger.md) passed. Full release gates remain open |
 
 After RF-01, RF-02 and RF-03 can run in parallel alongside RF-04 discovery. RF-04 runtime qualification needs the integrated core and replay path. RF-06 dataset discovery can overlap those lanes.
 

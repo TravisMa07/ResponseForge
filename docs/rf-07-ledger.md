@@ -245,3 +245,5 @@ The first `make qualify` under umask 077 stopped at pytest with 3,177 passes and
 On the same unmodified revision under umask 022, `make qualify` passed all 3,178 tests with zero skips and one Starlette deprecation warning. Ruff, strict mypy, schema and example checks, fixture provenance, Shuffle plan and documentation checks passed. After `uv sync --locked --offline`, the full qualification and `uv build --offline --no-build-isolation` required no dependency download. The build produced the 0.1.0 wheel and source distribution.
 
 The merged capacity, captured intake, read-only Windows trust and corrected deployment-profile evidence meet the bounded issue #7 criteria. Disk, map limit, combined capacity, private bootstrap, secured startup, actual enrollment, fresh sensor delivery, endpoint effect and recovery remain open for the selected lab. See the [acceptance matrix](acceptance.md#rf-07-review-stack).
+
+[Closeout PR #36](https://github.com/TravisMa07/ResponseForge/pull/36) merged at `528e11d254b7538f29c36553d7a063226e0416e3`. GitHub closed issue #7.
