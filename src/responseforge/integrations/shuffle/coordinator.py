@@ -116,6 +116,12 @@ class ShuffleCoordinator:
             key = "shuffle:" + run_id
             with self.service.store.transaction() as tx:
                 argument = self._argument(tx, incident_id, run_id, actor)
+                if tx.get("callbacks", "wazuh-source:" + incident_id) is not None:
+                    from responseforge.integrations.wazuh.service import workflow_item
+
+                    work = workflow_item(self.service, tx, incident_id)
+                    if (work.run_id, work.selection.workflow_id) != (run_id, workflow_id):
+                        raise ServiceError(409, "Native workflow reservation mismatch")
                 self._run(tx, argument, workflow_id, required=False)
                 old = tx.get("callbacks", key)
                 if old is not None:

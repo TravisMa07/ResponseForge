@@ -18,6 +18,7 @@ from responseforge.contracts import (
     Sha256,
     UtcDateTime,
 )
+from responseforge.integrations.shuffle.models import UUIDString, WorkflowBinding
 
 AgentId = Annotated[str, StringConstraints(strict=True, pattern=r"^[0-9]{1,8}$")]
 NativeId = Annotated[str, StringConstraints(strict=True, pattern=r"^[0-9]{1,20}\.[0-9]{1,20}$")]
@@ -41,6 +42,21 @@ class WazuhAgentBinding(Contract):
         if int(self.agent_id) == 0 or self.endpoint.agent_id != self.agent_id:
             raise ValueError("Exact nonmanager agent identity required")
         return self
+
+
+class WazuhWorkflow(Contract):
+    endpoint_id: Id
+    rule_id: RuleId
+    workflow_id: UUIDString
+
+
+class WazuhWorkItem(Contract):
+    selection: WazuhWorkflow
+    run_id: UUIDString
+    binding: WorkflowBinding
+    origin: Id
+    incident_id: Id
+    source_hash: Sha256
 
 
 class WazuhConfig(Contract):

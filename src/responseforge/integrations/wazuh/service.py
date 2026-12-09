@@ -1,13 +1,14 @@
 """Atomic source intake reusing the common core's authorized case transaction."""
 
 import json
+from uuid import uuid4
 
 from pydantic import ValidationError
 
 from responseforge.contracts import Alert, Evidence, Incident, MetricEvent
 from responseforge.core import CaseService, ServiceError
 from responseforge.integrations.wazuh.mapping import WazuhError, WazuhScopeError, project_alert
-from responseforge.integrations.wazuh.models import WazuhReceipt
+from responseforge.integrations.wazuh.models import WazuhReceipt, WazuhWorkItem
 from responseforge.runtime import IntakeResult, Principal
 from responseforge.storage import Transaction
 
@@ -72,6 +73,24 @@ def verify_receipt(core: CaseService, tx: Transaction, incident_id: str) -> Wazu
         raise ServiceError(409, "Original native source proof unavailable or conflicting") from None
 
 
+def workflow_item(core: CaseService, tx: Transaction, case: str) -> WazuhWorkItem:
+    receipt = verify_receipt(core, tx, case)
+    choice = core.settings.wazuh_workflow
+    transport = core.settings.shuffle_config
+    try:
+        item = WazuhWorkItem.model_validate(tx.get("callbacks", "wazuh-work:" + case))
+    except ValidationError:
+        raise ServiceError(409, "No valid workflow reservation for this native case") from None
+    if (choice is None or transport is None or item.selection != choice
+            or item.incident_id != case or item.origin != transport.base_url
+            or item.binding != core.settings.shuffle_bindings.get(choice.workflow_id)
+            or item.source_hash != receipt.alert.provenance.sha256
+            or receipt.alert.endpoint.endpoint_id != choice.endpoint_id
+            or receipt.alert.rule_id != "wazuh:" + choice.rule_id):
+        raise ServiceError(409, "Original native workflow scope changed")
+    return item
+
+
 class WazuhService:
     def __init__(self, core: CaseService) -> None:
         self.core = core
@@ -125,6 +144,18 @@ class WazuhService:
                     "wazuh-source:" + result.incident_id,
                     receipt.model_dump(mode="json"),
                 )
+                choice = core.settings.wazuh_workflow
+                transport = core.settings.shuffle_config
+                if (choice is not None and transport is not None
+                        and observation.rule_id == choice.rule_id
+                        and observation.endpoint.endpoint_id == choice.endpoint_id):
+                    work = WazuhWorkItem(
+                        selection=choice, run_id=str(uuid4()), incident_id=result.incident_id,
+                        binding=core.settings.shuffle_bindings[choice.workflow_id],
+                        origin=transport.base_url, source_hash=observation.sha256,
+                    )
+                    tx.insert("callbacks", "wazuh-work:" + result.incident_id,
+                              work.model_dump(mode="json"))
                 core._audit(
                     tx,
                     result.incident_id,

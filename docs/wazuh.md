@@ -40,3 +40,9 @@ RF-08 requires explicit administrator authorization and a supplied isolated endp
 
 
 The [preparation tools](wazuh-preparation.md) provide a durable authenticated sender and private Windows package. The [captured intake contract](rf-07e-capture.md) passed on an external Windows release-QA alert. The owner accepted twelve native checks on the corrected dashboard client. The [ARM64 Compose profile](rf-07g-profile.md) uses that local image and the manager API CA. Secured manager startup, end-to-end delivery through Shuffle and endpoint effects still need live evidence.
+
+## Opt-in Shuffle delivery
+
+In the private file configuration, set wazuh_workflow to an object with endpoint_id, rule_id (the numeric string as received) and workflow_id. That endpoint must be in wazuh.agents and the workflow must appear in shuffle.workflow_bindings with its reviewed hash and version. The existing intake-only configuration remains valid.
+
+On a matching first delivery, SQLite stores the selected workflow, origin, binding and server-generated run ID in the native case transaction. The source receives the usual case ID. A scoped analyst can enumerate cases after restart and POST /v1/incidents/{incident_id}/wazuh/workflow to deliver the reserved work. Duplicate calls reuse the first delivery. An uncertain result requires POST /v1/incidents/{incident_id}/shuffle/reconcile with the returned run_id. A changed source receipt, endpoint, rule, workflow version/hash or origin blocks delivery. A later configuration change cannot retroactively select an earlier case.
