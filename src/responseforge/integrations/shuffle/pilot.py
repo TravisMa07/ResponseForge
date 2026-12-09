@@ -87,7 +87,15 @@ async def execute_app(
             "ca_file",
             "shuffle_backend",
             "workflow_graphs",
+            "mode",
         }:
+            raise ValueError
+        mode = private.get("mode", "replay")
+        if mode not in {"live", "replay"}:
+            raise ValueError
+        if mode == "live" and (len(private["workflow_ids"]) != 1
+                or set(private.get("workflow_graphs", {})) != set(private["workflow_ids"])
+                or environ["BASE_URL"] != private.get("shuffle_backend")):
             raise ValueError
         config = CallbackConfig(
             base_url=private["base_url"],
@@ -183,7 +191,7 @@ async def execute_app(
                 or argument.run_id != run_id
                 or workflow_id not in config.workflow_ids
                 or execution.get("workflow", {}).get("id") != workflow_id
-                or argument.mode.value != "replay"
+                or argument.mode.value != mode
             ):
                 raise ValueError("Pilot execution correlation rejected")
             graph_bindings = private.get("workflow_graphs", {})

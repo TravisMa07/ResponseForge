@@ -17,7 +17,7 @@ RF-01–03 are merged and their merged revisions verified. Original synthetic re
 
 ## GitHub delivery tracking
 
-RF-08 has an offline [design and expectation freeze](rf-08-design.md). Its [ledger](rf-08-ledger.md) records the offline acknowledgement recovery checks and tracks implementation and the authorized VM run.
+RF-08 has an offline [design and expectation freeze](rf-08-design.md). Its [ledger](rf-08-ledger.md) records offline native workflow, approval, marker and recovery checks. The [operator guide](rf-08-operator.md) covers execution and the authorized VM run.
 
 The baseline is nine issues and nine implementation PRs through full release readiness. A package can need more than one PR when its work benefits from separate review. Phase 0 follow-up qualifications are tracked in their owning packages below.
 

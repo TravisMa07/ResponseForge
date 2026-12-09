@@ -175,7 +175,17 @@ class Settings:
 
         if self.wazuh is not None:
             native = WazuhConfig.model_validate(self.wazuh.model_dump(mode="json"))
-            if (self.mode != Mode.LIVE or self.live_dispatch_enabled or self.providers
+            from responseforge.integrations.wazuh.marker import MarkerProvider
+
+            marker = self.providers.get(MarkerProvider.name)
+            has_marker = (isinstance(marker, MarkerProvider) and self.wazuh_workflow is not None
+                          and set(self.providers) == {MarkerProvider.name}
+                          and self.provider_versions.get(marker.name) == marker.version
+                          and marker.endpoint in endpoints
+                          and marker.endpoint.endpoint_id == self.wazuh_workflow.endpoint_id
+                          and Path(marker.database_path).absolute() == Path(self.database_path).absolute()
+                          and marker.config.dispatch_enabled == self.live_dispatch_enabled)
+            if (self.mode != Mode.LIVE or ((self.live_dispatch_enabled or self.providers) and not has_marker)
                     or self.replay_batch is not None or self.replay_sources
                     or self.evidence_provider is not None or self.playbook_bindings):
                 raise ValueError("Wazuh intake requires isolated live no-dispatch configuration")

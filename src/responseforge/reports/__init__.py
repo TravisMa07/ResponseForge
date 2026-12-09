@@ -59,6 +59,7 @@ known_gap_count source_selection source_transformation alert_id scenario_id endp
  updated_at verification error checked_at detail event_id correlation_id actor operation
  occurred_at kind revision environment readiness known_gaps proposal_ids no_action_reason
  audit_event_id run_id workflow_id workflow_version started_at ended_at hostname agent_id
+ marker_observations attempt_at acknowledged_at readbacks stage observation baseline
  endpoint_id resource""".split()
 )
 
@@ -160,6 +161,26 @@ def build_report(
             value["known_gap_count"],
             sum(item.availability == "unavailable" for item in snapshot.evidence),
         )
+    if snapshot.alert.source == "wazuh" and not replay:
+        from responseforge.integrations.wazuh.models import MarkerReadback
+
+        with service.store.transaction() as tx:
+            for action in snapshot.actions:
+                run = action.proposal.proposal_id
+                send = tx.get("callbacks", "rf08-marker-send:" + run) or {}
+                ack = tx.get("callbacks", "rf08-marker-ack:" + run) or {}
+                readbacks = []
+                for stage in ("baseline", "denied", "restoration"):
+                    saved = tx.get("callbacks", "rf08-readback:" + run + ":" + stage)
+                    if saved is not None:
+                        read = MarkerReadback.model_validate(saved)
+                        if (read.incident_id, read.run_id, read.stage) == (incident_id, run, stage):
+                            readbacks.append(read.model_dump(mode="json"))
+                if send or readbacks:
+                    value.setdefault("marker_observations", []).append({
+                        "run_id": run, "attempt_at": send.get("attempt_at"),
+                        "acknowledged_at": ack.get("acknowledged_at"), "readbacks": readbacks,
+                    })
     redacted: dict[str, Any] = _redact(value, secrets)
     redacted["redaction_notice"] = (
         "Default redaction: source payloads, commands, credentials, free text, endpoint identity, "

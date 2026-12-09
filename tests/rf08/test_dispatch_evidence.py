@@ -45,3 +45,43 @@ def test_live_acknowledgement_survives_read_only_reconciliation(
         assert retry.json() == recovered.json()
     assert lab.provider.execute_calls == 1
     assert lab.provider.effect_count == int(effect)
+
+
+@pytest.mark.parametrize("lose_reply", [False, True])
+def test_live_reconciliation_racing_manager_reply_preserves_both_facts(tmp_path, lose_reply):
+    import asyncio
+
+    from tests.rf02.helpers import approved
+
+    lab = world(tmp_path / "case.sqlite", mode=Mode.LIVE, timeout=5).reopened(
+        live_dispatch_enabled=True
+    )
+    proposal = approved(lab)
+
+    async def scenario():
+        effected, release = asyncio.Event(), asyncio.Event()
+        send = lab.provider.execute
+
+        async def waiting(action):
+            reply = await send(action)
+            effected.set()
+            await release.wait()
+            if lose_reply:
+                raise TimeoutError
+            return reply
+
+        lab.provider.execute = waiting
+        args = (proposal.proposal_id, lab.provider.name, lab.actors["executor"])
+        call = asyncio.create_task(lab.service.execute(*args))
+        await asyncio.wait_for(effected.wait(), 1)
+        try:
+            seen = await lab.reopened().service.reconcile(*args)
+            assert seen.verification.verified_live and seen.dispatch_state == "pending"
+        finally:
+            release.set()
+        final = await call
+        assert final.dispatch_state == ("uncertain" if lose_reply else "acknowledged")
+        assert final.verification.verified_live
+        assert lab.provider.execute_calls == 1
+
+    asyncio.run(scenario())

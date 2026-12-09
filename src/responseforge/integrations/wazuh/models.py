@@ -51,12 +51,21 @@ class WazuhWorkflow(Contract):
 
 
 class WazuhWorkItem(Contract):
+    marker_version: Id | None = None
     selection: WazuhWorkflow
     run_id: UUIDString
     binding: WorkflowBinding
     origin: Id
     incident_id: Id
     source_hash: Sha256
+
+
+class MarkerReadback(Contract):
+    incident_id: Id
+    run_id: UUIDString
+    stage: Literal["baseline", "denied", "restoration"]
+    observation: Literal["absent", "present", "unavailable"]
+    checked_at: UtcDateTime
 
 
 class WazuhConfig(Contract):

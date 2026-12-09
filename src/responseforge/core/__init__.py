@@ -339,6 +339,10 @@ class CaseService:
                     or proposal.mode != incident.mode
                 ):
                     raise ServiceError(409, "Proposal differs from case scope")
+                if self.settings.wazuh is not None and self.settings.providers:
+                    from responseforge.integrations.wazuh.service import authorize_marker
+
+                    authorize_marker(self, tx, proposal)
                 old = tx.get("proposals", proposal.proposal_id)
                 key = json.dumps([proposal.mode.value, proposal.idempotency_key])
                 keyed = tx.get_key("action", key)
@@ -350,6 +354,17 @@ class CaseService:
                 now = self._now()
                 if not proposal.created_at <= now < proposal.expires_at:
                     raise ServiceError(409, "Proposal is not currently valid")
+                if self.settings.wazuh is not None and self.settings.providers:
+                    for previous, following in (
+                        (IncidentStatus.RECEIVED, IncidentStatus.TRIAGING),
+                        (IncidentStatus.TRIAGING, IncidentStatus.INVESTIGATING),
+                    ):
+                        if incident.status == previous:
+                            validate_transition(previous, following)
+                            incident = _read(Incident, _dump(incident) | {"status": following})
+                            tx.replace("incidents", incident_id, _dump(incident))
+                            self._audit(tx, incident_id, actor, "incident_transition",
+                                        "Completed native workflow advanced marker review")
                 if incident.status not in {
                     IncidentStatus.INVESTIGATING,
                     IncidentStatus.AWAITING_APPROVAL,
@@ -763,6 +778,10 @@ class CaseService:
                     runtime_mode=self.settings.mode,
                     now=self._now(),
                 )
+                if self.settings.wazuh is not None and self.settings.providers:
+                    from responseforge.integrations.wazuh.service import authorize_marker
+
+                    authorize_marker(self, tx, proposal)
                 if pre_dispatch is not None:
                     pre_dispatch(tx)
                 execution = self._reservation(proposal, provider)
@@ -794,7 +813,7 @@ class CaseService:
                 result = self._save_execution(result, actor, "dispatch_result")
             except Exception:
                 return self._uncertain(execution, actor)
-            if result.dispatch_state == "acknowledged":
+            if result.dispatch_state == "acknowledged" and not result.verification.verified_live:
                 return await self._verify(result, adapter, actor)
             return result
         except ServiceError:
@@ -837,13 +856,29 @@ class CaseService:
             if existing_data is None:
                 raise ServiceError(409, "Original execution reservation is missing")
             existing = self._bound_execution(existing_data, proposal, result.provider)
-            if existing.verification.status == "verified":
-                return existing
             result = self._bound_execution(
                 _dump(_validated(ActionExecution, result)), proposal, result.provider
             )
             if result.requested_at != existing.requested_at or result.updated_at > self._now():
                 raise ServiceError(409, "New execution chronology is invalid")
+            if result.mode == Mode.LIVE:
+                # Delivery and observation can finish in either order on separate connections.
+                if (operation in {"dispatch_result", "dispatch_uncertain"}
+                        and existing.dispatch_state == "pending"
+                        and result.dispatch_state in {"uncertain", "acknowledged"}
+                        and existing.verification.checked_at is not None):
+                    result = _read(ActionExecution, _dump(result) | {
+                        "verification": _dump(existing.verification),
+                        "updated_at": max(result.updated_at, existing.updated_at),
+                    })
+                elif existing.verification.verified_live:
+                    return existing
+                elif operation in {"verification_result", "verification_unavailable"}:
+                    result = _read(ActionExecution, _dump(result) | {
+                        "dispatch_state": existing.dispatch_state, "error": existing.error,
+                    })
+            elif existing.verification.status == "verified":
+                return existing
             if result.updated_at < existing.updated_at:
                 return existing
             tx.replace("executions", result.proposal_id, _dump(result))
