@@ -11,8 +11,8 @@ Full product release/live gates remain open. RF-01–03 qualify the offline vert
 | P2 real SOAR | Three imported workflows; correlated real run, denied approval, failed/lost/replayed callback and retry recovery | RF-04 transport qualified; [RF-05B](rf-05b-ledger.md) passes3 native workflows/14 phase-fault runs/nine synthetic cases; merged as `ec5d80e`; actual merged-revision offline checks pass |
 | P3 scenarios | Five licensed evidence-backed scenarios or justified narrowing; positive/negative/incomplete tests and real branch/audit assertions | RF-06A/B1/B2 merged; issue#6 closed; [B2](rf-06-ledger.md) qualifies five narrowed recorded scenarios/20 genuine phases/14 cases and actual merged checks pass |
 | P4 live | Authorized enrolled VM produces real alert and approved safe effect through common core; recovery and Windows evidence | RF-08 offline [driver and evidence checks](rf-08-ledger.md) passed. Live verification awaits an authorized VM |
-| P5 reproducibility | Fresh clone, doctor/bootstrap/up/status/replay/report/down/rerun; pinned artifacts, persisted case, secret-free reports | RF-09 / not run |
-| P5 analyst effort | Record hands-on minutes per eligible case with a matched timed comparison or a clearly labeled, sourced or assumption-based estimate. Keep waiting time separate and disclose the sample or assumptions and limitations. | RF-09 / not run |
+| P5 reproducibility | Fresh clone, doctor/bootstrap/up/status/replay/report/down/rerun; pinned artifacts, persisted case, secret-free reports | [RF-09 local replay](rf-09-ledger.md) passed on the merged revision. Full deployment remains open |
+| P5 analyst effort | Record hands-on minutes per eligible case with a matched timed comparison or a clearly labeled, sourced or assumption-based estimate. Keep waiting time separate and disclose the sample or assumptions and limitations. | [RF-09 assumption-based range](rf-09-ledger.md#analyst-effort-estimate), zero timed sessions |
 
 ## Cross-cutting requirements
 
