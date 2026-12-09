@@ -938,7 +938,7 @@ class CaseService:
                     "verification": _dump(verification),
                     "updated_at": now,
                     "dispatch_state": "acknowledged"
-                    if verification.status == "verified"
+                    if execution.mode == Mode.REPLAY and verification.status == "verified"
                     else execution.dispatch_state,
                 },
             )

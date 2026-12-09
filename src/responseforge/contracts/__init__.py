@@ -283,7 +283,9 @@ class ActionExecution(Contract):
                 raise ValueError("replay execution must be simulated without live proof")
         elif self.verification.simulated:
             raise ValueError("live execution cannot substitute simulation")
-        if self.verification.status == "verified" and self.dispatch_state != "acknowledged":
+        if (self.verification.status == "verified" and self.dispatch_state != "acknowledged"
+                and not (self.mode == Mode.LIVE and self.verification.verified_live
+                         and self.dispatch_state in {"pending", "dispatched", "uncertain"})):
             raise ValueError("verified effect requires acknowledged dispatch")
         if self.dispatch_state in {"uncertain", "failed"} and (
             self.error is None or not self.error.strip()
