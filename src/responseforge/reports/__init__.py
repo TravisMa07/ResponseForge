@@ -5,10 +5,13 @@ import json
 import os
 import re
 import tempfile
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from responseforge.contracts import Alert
+from pydantic import TypeAdapter, ValidationError
+
+from responseforge.contracts import ActionExecution, Alert, UtcDateTime
 from responseforge.core import CaseService
 from responseforge.replay import make_alerts
 from responseforge.replay_contracts import digest
@@ -114,6 +117,19 @@ def _source_scope(service: CaseService, alert: Alert) -> tuple[str, str]:
         return "unavailable", "unavailable"
 
 
+def _marker_time(receipt: dict[str, Any], field: str, execution: ActionExecution | None,
+                 version: str | None, now: datetime) -> str | None:
+    if (not execution or not version or receipt.get("version") != version
+            or receipt.get("execution_id") != execution.execution_id
+            or receipt.get("incident_id") != execution.incident_id):
+        return None
+    try:
+        stamp = TypeAdapter(UtcDateTime).validate_python(receipt.get(field))
+    except ValidationError:
+        return None
+    return stamp.isoformat() if execution.requested_at <= stamp <= now else None
+
+
 def build_report(
     service: CaseService, incident_id: str, actor: Principal, *, secrets: tuple[str, ...] = ()
 ) -> dict[str, Any]:
@@ -173,13 +189,18 @@ def build_report(
                 for stage in ("baseline", "denied", "restoration"):
                     saved = tx.get("callbacks", "rf08-readback:" + run + ":" + stage)
                     if saved is not None:
-                        read = MarkerReadback.model_validate(saved)
+                        try:
+                            read = MarkerReadback.model_validate(saved)
+                        except ValidationError:
+                            continue
                         if (read.incident_id, read.run_id, read.stage) == (incident_id, run, stage):
                             readbacks.append(read.model_dump(mode="json"))
                 if send or readbacks:
+                    version = tx.get_key("execution_provider_version", run)
+                    now = service._now()
                     value.setdefault("marker_observations", []).append({
-                        "run_id": run, "attempt_at": send.get("attempt_at"),
-                        "acknowledged_at": ack.get("acknowledged_at"), "readbacks": readbacks,
+                        "run_id": run, "attempt_at": _marker_time(send, "attempt_at", action.execution, version, now),
+                        "acknowledged_at": _marker_time(ack, "acknowledged_at", action.execution, version, now), "readbacks": readbacks,
                     })
     redacted: dict[str, Any] = _redact(value, secrets)
     redacted["redaction_notice"] = (

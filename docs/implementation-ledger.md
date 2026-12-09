@@ -243,6 +243,10 @@ Owner-authorized #27 merge produces897b886; actual unchanged main qualifies2,815
 C3 exact8adf0c1 passes2,904 repository tests/all checks,89 source cases,six moduleguard vectors,nine actualprofile checks and13 scenarios on each shipped/C1/C2 profile. Final independent review closes parent ambient import, later-directory override and both compressed-pass growth findings. [Aggregate](evidence/rf-07c3-packaged-component.json) binds actual shipped297-file/30-root capsule, original/source/body/patch/notice/context/native identities. Build context is prepared; image build/start, full plugin/runtime/manager/endpoint remain separately gated.
 
 
+## RF-08 offline implementation
+
+Issue #8 tracks the live gate. PRs #37–40 freeze the design and implement evidence-preserving reconciliation, durable native workflow binding and the approved marker. The coordinated lab driver uses the same credentials, policy, SQLite and provider paths. The [RF-08 ledger](rf-08-ledger.md) owns measured revisions, failure cases and outstanding VM evidence.
+
 ## RF-07C3 merge / C4 guarded execution preparation
 
 #28 merges as303365b and actual merged checks pass2,904 tests/all checks. C4 freezec430963 precedes independent controller/process reds and disjoint implementation. Root owns shared policy/controller/Node hooks/CLI/status; independent test lane owns tests/rf07c4, process writer owns process_runner.py only, reviewers inspect actual controls read-only. The [ledger](rf-07-ledger.md) records198 C4 tests, resealed-input review correction and separate pending image grant/runtime gates. [Operator packet](wazuh-image-qualification.md) is executable preparation, not actual image qualification.
