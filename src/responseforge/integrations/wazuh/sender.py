@@ -274,7 +274,7 @@ def deliver(
         path = alert_path.absolute()
         if (
             path.parent != Path(cfg.alert_root)
-            or re.fullmatch(r"custom-responseforge-[0-9]{1,20}-[0-9]{1,20}\.alert", path.name)
+            or re.fullmatch(r"custom-responseforge-[0-9]{1,20}--?[0-9]{1,20}\.alert", path.name)
             is None
         ):
             raise PreparationError("Alert path is outside the fixed Integrator scope")

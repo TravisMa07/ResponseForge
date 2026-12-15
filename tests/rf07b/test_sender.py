@@ -46,7 +46,8 @@ def delivery_directory(config):
     return next(path for path in Path(config.outbox_dir).iterdir() if path.is_dir())
 
 
-def test_send_uses_exact_native_bytes_fixed_destination_and_source_credential(tmp_path, material):
+@pytest.mark.parametrize("suffix", ["1", "-2147483648"])
+def test_send_uses_exact_native_bytes_fixed_destination_and_source_credential(tmp_path, material, suffix):
     config = sender_config(tmp_path.resolve(), material, enabled=True)
     raw = encoded(
         payload(
@@ -56,7 +57,7 @@ def test_send_uses_exact_native_bytes_fixed_destination_and_source_credential(tm
             approved=True,
         )
     )
-    path = alert_file(config, raw)
+    path = alert_file(config, raw, suffix=suffix)
     calls = []
 
     def observed(request):
@@ -306,7 +307,7 @@ def test_concurrent_same_delivery_serializes_one_request_and_cached_receipts(tmp
     assert sum(result.status == "cached" for result in results) == 7
 
 
-@pytest.mark.parametrize("change", ["outside", "name", "symlink", "writable", "agent"])
+@pytest.mark.parametrize("change", ["outside", "name", "malformed-sign", "symlink", "writable", "agent"])
 def test_unsafe_alert_source_refuses_before_network_or_outbox(tmp_path, material, change):
     config = sender_config(tmp_path.resolve(), material, enabled=True)
     path = alert_file(config)
@@ -318,6 +319,8 @@ def test_unsafe_alert_source_refuses_before_network_or_outbox(tmp_path, material
         other = path.with_name("arbitrary-host-file.alert")
         path.rename(other)
         path = other
+    elif change == "malformed-sign":
+        path = alert_file(config, suffix="--1")
     elif change == "symlink":
         original = path.with_name("original")
         path.rename(original)

@@ -206,6 +206,11 @@ func deployWorker(image string, identifier string, env []string, executionReques
 \t\tImage: image,
 \t\tEnv:   env,
 \t}
+\t\thostConfig.NetworkMode = container.NetworkMode(fmt.Sprintf("container:%s", containerId))
+    err = dockercli.ContainerStart(ctx, cont.ID, containerStartOptions)
+\tif err != nil {
+        retryWithoutPrivateNetworkMarker()
+    }
     actualVendorDispatchMarker(config)
     return nil
 }
@@ -214,6 +219,8 @@ func deployWorker(image string, identifier string, env []string, executionReques
     assert "foreignRemovalMarker" not in patched
     assert "sensorProbeMarker" not in patched
     assert "Queue: executionCount" in patched
+    assert 'container.NetworkMode("responseforge-rf04-private")' in patched
+    assert "retryWithoutPrivateNetworkMarker" not in patched
     assert "actualVendorDispatchMarker(config)" in patched
     assert patched.index('os.Getenv("SHUFFLE_SWARM_CONFIG")') < patched.index("connectDocker()")
     assert '"responseforge.project": "responseforge-rf04"' in patched
@@ -233,6 +240,14 @@ def test_worker_app_guard_mount_and_owned_removal_do_not_change_native_dispatch(
     from responseforge.integrations.shuffle.artifacts import patch_source
 
     original = """package main
+func getAvailablePort() (net.Listener, error) {
+    listener, err := net.Listen("tcp", ":0")
+    if err != nil { log.Printf("[WARNING] Failed to assign port by default. Defaulting to 5001") }
+    return listener, err
+}
+func webserverSetup() {
+    appCallbackUrl = fmt.Sprintf("http://%s:%d", hostname, port)
+}
 func main() {
     executeNativeWorkflowMarker()
 }
@@ -243,11 +258,16 @@ func deployApp(cli *dockerclient.Client, image string, identifier string, env []
 \t\tEnv:   env,
 \t}
     createActualAppContainerMarker(config, imageName)
-\t\t\tgo cli.ContainerRemove(ctx, cont.ID, container.RemoveOptions{})
+    if strings.Contains(fmt.Sprintf("%s", err), "cannot join network") || strings.Contains(fmt.Sprintf("%s", err), "No such container") {
+        retryWithoutOriginalWorkerMarker()
+    }
     return nil
 }
 """
     patched = patch_source("worker", "worker.go", original)
+    assert 'net.Listen("tcp", "127.0.0.1:33333")' in patched
+    assert 'appCallbackUrl = fmt.Sprintf("http://127.0.0.1:%d", port)' in patched
+    assert 'log.Fatal("Private worker listener unavailable")' in patched
     assert "executeNativeWorkflowMarker()" in patched
     assert "createActualAppContainerMarker(config, imageName)" in patched
     assert patched.index('os.Getenv("SHUFFLE_SWARM_CONFIG")') < patched.index(
@@ -273,5 +293,6 @@ func deployApp(cli *dockerclient.Client, image string, identifier string, env []
         'owned.Config.Labels["responseforge.execution"] != workflowExecution.ExecutionId' in patched
     )
     assert patched.index("cli.ContainerInspect(ctx, cont.ID)") < patched.index(
-        "go cli.ContainerRemove(ctx, cont.ID"
+        "cli.ContainerRemove(ctx, cont.ID"
     )
+    assert "retryWithoutOriginalWorkerMarker" not in patched

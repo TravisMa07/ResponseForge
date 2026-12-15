@@ -43,3 +43,5 @@ The report retains the time of the committed send attempt and the time of an act
 ### Coordinated lab driver
 
 One explicitly invoked lab process can advance pending work after a core restart. It consumes two dedicated nonhuman principals from the private configuration, one analyst and one executor, and processes only previously committed native work items. The driver has no human approval operation. Each pass starts or looks up the same Shuffle UUID, prepares the fixed proposal only after terminal native success and the authenticated callback, and reports waiting, rejected, expired or dry-run without sending. A prior send can only reconcile. Before enabling the lab, test a repeated pass and a restart around the manager acknowledgement boundary. A run must terminate at the end of its bounded operator window.
+
+The standalone worker and its callback share a per-execution network namespace. The worker listens on 127.0.0.1:33333 inside that namespace. Each worker joins the existing private project network for authenticated service communication. Startup and callback creation must fail closed if the required network or listener is unavailable.

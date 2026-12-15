@@ -193,6 +193,16 @@ def patch_source(component: str, name: str, text: str) -> str:
             "go shuffle.HandleSensorResponseAction(sensorMode, incRequest)",
             "os.Exit(78) // RF-04: host sensor response is never permitted.",
         )
+        text = _once(
+            text,
+            '\n\t\thostConfig.NetworkMode = container.NetworkMode(fmt.Sprintf("container:%s", containerId))',
+            '\n\t\thostConfig.NetworkMode = container.NetworkMode("responseforge-rf04-private")',
+        )
+        text = _without_function_body(
+            text,
+            "err = dockercli.ContainerStart(ctx, cont.ID, containerStartOptions)\n\tif err != nil {",
+            "\n\t\treturn err\n\t",
+        )
         text = _once(text, "func init() {", "func init() {" + _MODE_GUARD)
         signature = "func deployWorker(image string, identifier string, env []string, executionRequest shuffle.ExecutionRequest) error {"
         text = _once(
@@ -227,6 +237,17 @@ def patch_source(component: str, name: str, text: str) -> str:
 \t// This is just to test the mounting locally so""",
         )
     elif component == "worker" and name == "worker.go":
+        text = _once(text, 'net.Listen("tcp", ":0")', 'net.Listen("tcp", "127.0.0.1:33333")')
+        text = _once(
+            text,
+            'log.Printf("[WARNING] Failed to assign port by default. Defaulting to 5001")',
+            'log.Fatal("Private worker listener unavailable")',
+        )
+        text = _once(
+            text,
+            'appCallbackUrl = fmt.Sprintf("http://%s:%d", hostname, port)',
+            'appCallbackUrl = fmt.Sprintf("http://127.0.0.1:%d", port)',
+        )
         text = _once(text, "func main() {", "func main() {" + _MODE_GUARD)
         signature = "func deployApp(cli *dockerclient.Client, image string, identifier string, env []string, workflowExecution shuffle.WorkflowExecution, action shuffle.Action) error {"
         text = _once(text, signature, signature + _WORKER_APP_GUARD)
@@ -262,14 +283,19 @@ def patch_source(component: str, name: str, text: str) -> str:
         text = _once(text, before, after)
         # This is the only active standalone removal: a just-created app after
         # network setup failed. Check its exact labels before removing even it.
-        text = _once(
+        text = _without_function_body(
             text,
-            "\t\t\tgo cli.ContainerRemove(ctx, cont.ID, container.RemoveOptions{})",
-            """\t\t\towned, inspectErr := cli.ContainerInspect(ctx, cont.ID)
+            'if strings.Contains(fmt.Sprintf("%s", err), "cannot join network") || strings.Contains(fmt.Sprintf("%s", err), "No such container") {',
+            """
+\t\t\towned, inspectErr := cli.ContainerInspect(ctx, cont.ID)
 \t\t\tif inspectErr != nil || owned.Config == nil || owned.Config.Labels["responseforge.project"] != "responseforge-rf04" || owned.Config.Labels["responseforge.execution"] != workflowExecution.ExecutionId {
 \t\t\t\treturn errors.New("RF-04 refuses foreign container removal")
 \t\t\t}
-\t\t\tgo cli.ContainerRemove(ctx, cont.ID, container.RemoveOptions{})""",
+\t\t\tif removeErr := cli.ContainerRemove(ctx, cont.ID, container.RemoveOptions{}); removeErr != nil {
+\t\t\t\treturn removeErr
+\t\t\t}
+\t\t\treturn err
+\t\t""",
         )
     return text
 

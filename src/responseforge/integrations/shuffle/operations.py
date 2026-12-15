@@ -237,7 +237,7 @@ def initialize(
                 "api_key": token,
                 "workflow_ids": [],
                 "ca_file": "/run/responseforge/ca.pem",
-                "shuffle_backend": "http://shuffle-backend:5001",
+                "shuffle_backend": "http://127.0.0.1:33333",
             },
             indent=2,
         )
