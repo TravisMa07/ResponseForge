@@ -42,3 +42,5 @@ The next lanes have [bounded preparation and ownership](next-packages.md) from p
 [RF-07G](rf-07g-profile.md) binds the reviewed ARM64 dashboard and manager API trust into the optional deployment profile. The complete three-service graph passed offline Compose parsing. Secured startup and RF-08 endpoint qualification remain open.
 
 PRs #31–34 are merged and the final merge passed local qualification. The [acceptance matrix](acceptance.md#rf-07-review-stack) records captured input, native Windows signer verification and the corrected deployment profile alongside outstanding live operations. RF-08 requires a supplied endpoint and separate authorization.
+
+The December 15 RF-08 Linux trial established genuine agent-to-core delivery and exposed a standalone worker origin mismatch and a signed Integrator filename incompatibility. The [RF-08 ledger](rf-08-ledger.md) tracks the live gate.
