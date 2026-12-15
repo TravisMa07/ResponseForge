@@ -1,6 +1,6 @@
 # RF-08 marker lab
 
-Offline checks cover the application, sender-to-case contract, callback client, POSIX receiver and marker provider. The end-to-end VM gate is open. [Design](rf-08-design.md) · [Results](rf-08-ledger.md)
+Offline checks cover the application, sender-to-case contract, callback client, POSIX receiver and marker provider. The private Linux VM run passed denial, verified marker and restoration. [Design](rf-08-design.md) · [Results](rf-08-ledger.md)
 
 ## Prepare the isolated environment
 
